@@ -1,0 +1,442 @@
+// FOCUS 1600 — схема базы данных (Neon PostgreSQL)
+//
+// Принципы:
+// * Все пользовательские записи принадлежат устройству (deviceId). API всегда
+//   фильтрует по deviceId, полученному из проверенного ключа устройства.
+// * id записей генерирует клиент (UUID или детерминированный ключ), поэтому
+//   повторная отправка из офлайн-очереди идемпотентна и не создаёт дублей.
+// * clientUpdatedAt — время изменения на клиенте (last-write-wins).
+// * serverUpdatedAt — курсор для загрузки изменений (pull).
+// * deletedAt — мягкое удаление (tombstone), чтобы удаление синхронизировалось.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Device {
+  id         String   @id
+  secretHash String
+  label      String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  templates          ScheduleTemplate[]
+  scheduleItems      ScheduleItem[]
+  dailyPlans         DailyPlan[]
+  dailyTasks         DailyTask[]
+  taskCompletions    TaskCompletion[]
+  studySessions      StudySession[]
+  satResults         SATResult[]
+  satTopics          SATTopic[]
+  satErrors          SATError[]
+  vocabularyWords    VocabularyWord[]
+  vocabularyReviews  VocabularyReview[]
+  cppTopics          CppTopic[]
+  cppProgress        CppProgress[]
+  habits             Habit[]
+  habitLogs          HabitLog[]
+  pushSubscriptions  PushSubscription[]
+  notificationLogs   NotificationLog[]
+  settings           Settings?
+}
+
+/// Режим дня (A, B, C, D или пользовательский). deviceId = null — системный пресет из seed.
+model ScheduleTemplate {
+  id              String    @id
+  deviceId        String?
+  device          Device?   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  code            String
+  name            String
+  description     String    @default("")
+  color           String    @default("#8B5CF6")
+  hasSchool       Boolean   @default(false)
+  hasWork         Boolean   @default(false)
+  isWeekend       Boolean   @default(false)
+  sortOrder       Int       @default(0)
+  isPreset        Boolean   @default(false)
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  items      ScheduleItem[]
+  dailyPlans DailyPlan[]
+
+  @@index([deviceId, serverUpdatedAt])
+  @@index([isPreset])
+}
+
+/// Пункт шаблона. startMin/endMin — минуты от полуночи; endMin <= startMin => переход через полночь.
+model ScheduleItem {
+  id              String           @id
+  deviceId        String?
+  device          Device?          @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  templateId      String
+  template        ScheduleTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  title           String
+  startMin        Int
+  endMin          Int
+  category        String
+  notify          Boolean          @default(false)
+  sortOrder       Int              @default(0)
+  clientUpdatedAt DateTime         @default(now())
+  serverUpdatedAt DateTime         @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([templateId])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// План конкретного дня. Хранит снимок задач (DailyTask), поэтому правка шаблона не меняет историю.
+model DailyPlan {
+  id              String            @id
+  deviceId        String
+  device          Device            @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  date            String // YYYY-MM-DD по Asia/Bishkek
+  templateId      String?
+  template        ScheduleTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateName    String            @default("")
+  templateCode    String            @default("")
+  dayType         String            @default("normal") // normal | rest | sick | holiday
+  materialized    Boolean           @default(false)
+  wakeTime        String?
+  bedTime         String?
+  socialMinutes   Int?
+  note            String?
+  clientUpdatedAt DateTime          @default(now())
+  serverUpdatedAt DateTime          @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  tasks DailyTask[]
+
+  @@unique([deviceId, date])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model DailyTask {
+  id              String          @id
+  deviceId        String
+  device          Device          @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  planId          String
+  plan            DailyPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date            String
+  title           String
+  startMin        Int
+  endMin          Int
+  category        String
+  notify          Boolean         @default(false)
+  sortOrder       Int             @default(0)
+  source          String          @default("template") // template | manual | carry
+  scheduleItemId  String?
+  clientUpdatedAt DateTime        @default(now())
+  serverUpdatedAt DateTime        @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  completion TaskCompletion?
+
+  @@index([deviceId, date])
+  @@index([planId])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model TaskCompletion {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  taskId          String    @unique
+  task            DailyTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  date            String
+  status          String // done | skipped | postponed
+  at              DateTime
+  actualMinutes   Int?
+  postponedTo     String?
+  note            String?
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, date])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Учебная/фокус-сессия. Время считается по timestamp'ам: accumulatedMs + (now - lastResumedAt).
+model StudySession {
+  id                 String    @id
+  deviceId           String
+  device             Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  subject            String // sat_math | sat_rw | sat_vocab | cpp | english | homework | other
+  title              String
+  mode               String    @default("focus") // focus | task | manual
+  taskId             String?
+  topicId            String?
+  status             String // running | paused | completed | cancelled
+  startedAt          DateTime
+  endedAt            DateTime?
+  lastResumedAt      DateTime?
+  accumulatedMs      Int       @default(0)
+  plannedMinutes     Int?
+  date               String
+  questionsAttempted Int?
+  questionsCorrect   Int?
+  notes              String?
+  notifiedEnd        Boolean   @default(false)
+  clientUpdatedAt    DateTime  @default(now())
+  serverUpdatedAt    DateTime  @default(now()) @updatedAt
+  deletedAt          DateTime?
+
+  @@index([deviceId, date])
+  @@index([deviceId, status])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model SATResult {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  date            String
+  kind            String // diagnostic | practice | official
+  math            Int
+  rw              Int
+  total           Int
+  source          String?
+  notes           String?
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, date])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model SATTopic {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  section         String // math | rw
+  domain          String
+  name            String
+  status          String    @default("not_started") // not_started | learning | learned
+  mastery         Int       @default(0) // 0..5 самооценка
+  notes           String?
+  sortOrder       Int       @default(0)
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  errors SATError[]
+
+  @@index([deviceId, section])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model SATError {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  date            String
+  section         String
+  topicId         String?
+  topic           SATTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  question        String
+  myAnswer        String?
+  correctAnswer   String?
+  reason          String // concept | careless | time | misread | vocabulary | other
+  explanation     String?
+  reviewed        Boolean   @default(false)
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, date])
+  @@index([topicId])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Карточка слова. Интервальное повторение по SM-2.
+model VocabularyWord {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  word            String
+  definition      String
+  translation     String?
+  example         String?
+  ease            Float     @default(2.5)
+  intervalDays    Int       @default(0)
+  reps            Int       @default(0)
+  lapses          Int       @default(0)
+  dueAt           DateTime
+  learnedAt       DateTime?
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  reviews VocabularyReview[]
+
+  @@index([deviceId, dueAt])
+  @@index([deviceId, word])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model VocabularyReview {
+  id              String         @id
+  deviceId        String
+  device          Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  wordId          String
+  word            VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  grade           Int // 0 снова | 3 трудно | 4 хорошо | 5 легко
+  reviewedAt      DateTime
+  date            String
+  intervalAfter   Int
+  clientUpdatedAt DateTime       @default(now())
+  serverUpdatedAt DateTime       @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, date])
+  @@index([wordId])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model CppTopic {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  slug            String
+  sortOrder       Int
+  title           String
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  progress CppProgress?
+
+  @@index([deviceId, slug])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Прогресс по теме C++. passed выставляется только после теста (>= 80%) и подтверждённой практики.
+model CppProgress {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  topicId         String    @unique
+  topic           CppTopic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  status          String    @default("not_started") // not_started | learning | passed
+  theoryDone      Boolean   @default(false)
+  notebookDone    Boolean   @default(false)
+  practiceDone    Json      @default("[]")
+  testScore       Int?
+  testAttempts    Int       @default(0)
+  passedAt        DateTime?
+  verification    String?
+  notes           String?
+  source          String    @default("app") // initial | app
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model Habit {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  key             String
+  title           String
+  appliesTo       String    @default("all") // all | school | work | weekend | weekday
+  sortOrder       Int       @default(0)
+  active          Boolean   @default(true)
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  logs HabitLog[]
+
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model HabitLog {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  habitId         String
+  habit           Habit     @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date            String
+  status          String // done | missed | excused
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@unique([habitId, date])
+  @@index([deviceId, date])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+model PushSubscription {
+  id            String    @id @default(cuid())
+  deviceId      String
+  device        Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  endpoint      String    @unique
+  p256dh        String
+  auth          String
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+  lastSuccessAt DateTime?
+  failCount     Int       @default(0)
+
+  @@index([deviceId])
+}
+
+/// Журнал отправленных уведомлений. Уникальный ключ защищает от дублей при повторных вызовах планировщика.
+model NotificationLog {
+  id           String   @id @default(cuid())
+  deviceId     String
+  device       Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  key          String
+  title        String
+  body         String
+  scheduledFor DateTime
+  sentAt       DateTime @default(now())
+  status       String // sent | failed | no_subscription
+  delivered    Int      @default(0)
+
+  @@unique([deviceId, key])
+  @@index([deviceId, sentAt])
+}
+
+model Settings {
+  id                    String    @id
+  deviceId              String    @unique
+  device                Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  wakeTime              String    @default("06:40")
+  bedTime               String    @default("22:00")
+  theme                 String    @default("dark")
+  notificationsEnabled  Boolean   @default(true)
+  notifyLeadMinutes     Int       @default(5)
+  notifyAtStart         Boolean   @default(true)
+  soundEnabled          Boolean   @default(true)
+  satExamDate           String?
+  satTargetScore        Int       @default(1600)
+  cppGoal               String    @default("Senior C++ Developer")
+  dailyStudyGoalMinutes Int       @default(90)
+  weekdayModes          Json      @default("{}")
+  clientUpdatedAt       DateTime  @default(now())
+  serverUpdatedAt       DateTime  @default(now()) @updatedAt
+  deletedAt             DateTime?
+
+  @@index([serverUpdatedAt])
+}
+
+/// Служебная таблица: время последнего запуска внешнего планировщика (честный статус уведомлений).
+model SchedulerHeartbeat {
+  id        String   @id
+  lastRunAt DateTime
+  lastSent  Int      @default(0)
+  lastError String?
+}
