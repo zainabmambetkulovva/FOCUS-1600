@@ -182,3 +182,8 @@ textarea {
 .recharts-surface:focus {
   outline: none;
 }
+
+/* Учебный текст с формулами */
+.rich strong { font-weight: 700; }
+.rich .katex { font-size: 1.06em; }
+.rich .katex-display { margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; }

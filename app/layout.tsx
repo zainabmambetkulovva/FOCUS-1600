@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "FOCUS 1600",
-  description: "Персональный планировщик дисциплины, подготовки к SAT 1600 и пути к Senior C++",
+  description: "Персональная образовательная система: SAT, English, Türkçe, 中文, математика, C++ и дисциплина",
   applicationName: "FOCUS 1600",
   manifest: "/manifest.webmanifest",
   appleWebApp: {

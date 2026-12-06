@@ -57,8 +57,16 @@ export async function getLearningSettings(): Promise<LearningSettings> {
 
 export async function updateLearningSettings(changes: Partial<LearningSettings>) {
   const cur = await getLearningSettings();
-  const { id, updatedAt: _u, deletedAt: _d, ...rest } = { ...cur, ...changes };
-  await put("learningSettings", { id, ...rest });
+  const next = { ...cur, ...changes };
+  await put("learningSettings", {
+    id: next.id,
+    explainLang: next.explainLang,
+    ttsRate: next.ttsRate,
+    showPinyin: next.showPinyin,
+    dailyNewWords: next.dailyNewWords,
+    subjectNotify: next.subjectNotify,
+    levels: next.levels,
+  });
 }
 
 /* ---------- Прогресс уроков ---------- */

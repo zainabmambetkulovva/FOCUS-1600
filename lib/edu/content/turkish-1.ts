@@ -1,6 +1,6 @@
 /** Türkçe — месяц 1 (A1.1): знакомство, личные окончания, гармония гласных, şimdiki zaman, вопросы, падежи, прошедшее время. */
 import type { LessonDef } from "../types";
-import { dict, fill, match, mc, ord, sp, tr, wr } from "./h";
+import { dict, fill, match, mc, ord, sp, tr } from "./h";
 
 export const TR_MONTH_1: LessonDef[] = [
   {
