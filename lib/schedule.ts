@@ -67,6 +67,39 @@ export function resolveTemplateId(
   return live[0]?.id ?? null;
 }
 
+/**
+ * Образовательная программа по дням недели (применяется при создании задач дня из шаблона):
+ * — «Турецкий / китайский» (language): Пн, Ср, Пт — турецкий; Вт, Чт, Сб — китайский;
+ * — воскресенье: новых тем нет — учебные пункты становятся повторением, работой над ошибками и отчётами.
+ */
+export function adaptItemForDate<T extends { title: string; category: string }>(item: T, date: string): T {
+  const wd = weekdayOf(date);
+  const c = item.category;
+  if (wd === 0) {
+    const sunday: Record<string, { title: string; category?: string }> = {
+      math: { title: "Mathematics: работа над ошибками и отчёт" },
+      sat: { title: "Mathematics: работа над ошибками и отчёт", category: "math" },
+      sat_math: { title: "Mathematics: работа над ошибками и отчёт", category: "math" },
+      english: { title: "Повторение английского и отчёт" },
+      sat_rw: { title: "Повторение английского и отчёт", category: "english" },
+      language: { title: "Отчёты: турецкий и китайский языки", category: "review" },
+      turkish: { title: "Турецкий: повторение и отчёт" },
+      chinese: { title: "Китайский: повторение и отчёт" },
+      cpp: { title: "C++: повторение и отчёт" },
+      vocab: { title: "Повторение изученных слов" },
+      sat_vocab: { title: "Повторение изученных слов", category: "vocab" },
+      review: { title: "Анализ недели и план следующей недели", category: "weekly_report" },
+    };
+    const m = sunday[c];
+    return m ? { ...item, title: m.title, category: m.category ?? c } : item;
+  }
+  if (c === "language") {
+    const turkish = wd === 1 || wd === 3 || wd === 5;
+    return { ...item, title: turkish ? "Турецкий язык (Turkish)" : "Китайский язык (Chinese)", category: turkish ? "turkish" : "chinese" };
+  }
+  return item;
+}
+
 /** Задачи дня: из снимка (если план материализован) или из шаблона. */
 export function effectiveTasks(
   date: string,
@@ -81,6 +114,7 @@ export function effectiveTasks(
   const extra = tasks.filter((t) => alive(t) && t.date === date);
   const fromTemplate: TaskLike[] = items
     .filter((it) => alive(it) && it.templateId === templateId)
+    .map((it) => adaptItemForDate(it, date))
     .map((it) => ({
       id: `virtual:${date}:${it.id}`,
       date,

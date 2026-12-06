@@ -11,12 +11,18 @@ export type Category =
   | "travel"
   | "school"
   | "work"
+  | "math"
+  | "english"
+  | "turkish"
+  | "chinese"
+  | "language"
+  | "vocab"
+  | "cpp"
+  | "weekly_report"
   | "sat"
   | "sat_math"
   | "sat_rw"
   | "sat_vocab"
-  | "cpp"
-  | "english"
   | "review"
   | "homework"
   | "chores"
@@ -28,20 +34,30 @@ export type Category =
   | "sleep_prep"
   | "sleep";
 
-export const CATEGORY_META: Record<Category, { label: string; color: string; productive: boolean; study?: string }> = {
+/**
+ * study — учебное направление для статистики и учебного времени. SAT не дублирует предметы:
+ * SAT Math входит в Mathematics, SAT Reading & Writing и SAT-слова — в English.
+ */
+export const CATEGORY_META: Record<Category, { label: string; color: string; productive: boolean; study?: string; legacy?: boolean }> = {
   wake: { label: "Подъём", color: "#F59E0B", productive: false },
   routine: { label: "Уход", color: "#F472B6", productive: false },
   meal: { label: "Еда", color: "#FB923C", productive: false },
   travel: { label: "Дорога", color: "#64748B", productive: false },
   school: { label: "Школа", color: "#3B82F6", productive: true },
   work: { label: "Работа", color: "#14B8A6", productive: true },
-  sat: { label: "SAT", color: "#8B5CF6", productive: true, study: "sat_math" },
-  sat_math: { label: "SAT Math", color: "#8B5CF6", productive: true, study: "sat_math" },
-  sat_rw: { label: "SAT R&W", color: "#A78BFA", productive: true, study: "sat_rw" },
-  sat_vocab: { label: "Vocabulary", color: "#C084FC", productive: true, study: "sat_vocab" },
+  math: { label: "Mathematics", color: "#8B5CF6", productive: true, study: "math" },
+  english: { label: "English", color: "#22D3EE", productive: true, study: "english" },
+  turkish: { label: "Turkish", color: "#EF4444", productive: true, study: "turkish" },
+  chinese: { label: "Chinese", color: "#F59E0B", productive: true, study: "chinese" },
+  language: { label: "Turkish / Chinese", color: "#F97316", productive: true, study: "language" },
+  vocab: { label: "Повторение слов", color: "#C084FC", productive: true, study: "vocab" },
   cpp: { label: "C++", color: "#6366F1", productive: true, study: "cpp" },
-  english: { label: "Английский", color: "#22D3EE", productive: true, study: "english" },
-  review: { label: "Повторение", color: "#818CF8", productive: true, study: "other" },
+  weekly_report: { label: "Отчёт недели", color: "#10B981", productive: true, study: "review" },
+  sat: { label: "SAT (Math)", color: "#8B5CF6", productive: true, study: "math", legacy: true },
+  sat_math: { label: "SAT Math", color: "#8B5CF6", productive: true, study: "math", legacy: true },
+  sat_rw: { label: "SAT R&W", color: "#A78BFA", productive: true, study: "english", legacy: true },
+  sat_vocab: { label: "SAT Vocabulary", color: "#C084FC", productive: true, study: "english", legacy: true },
+  review: { label: "Повторение", color: "#818CF8", productive: true, study: "review" },
   homework: { label: "Домашка", color: "#0EA5E9", productive: true, study: "homework" },
   chores: { label: "Дом. дела", color: "#84CC16", productive: true },
   rest: { label: "Отдых", color: "#10B981", productive: false },
@@ -75,14 +91,21 @@ export interface TemplateSeed {
 }
 
 const NOTIFY_DEFAULT: Category[] = [
-  "wake", "sat", "sat_math", "sat_rw", "sat_vocab", "cpp", "english", "review", "homework", "work", "sleep_prep",
+  "wake", "math", "english", "turkish", "chinese", "language", "vocab", "cpp", "weekly_report",
+  "sat", "sat_math", "sat_rw", "sat_vocab", "review", "homework", "work", "sleep_prep",
 ];
 
+/**
+ * Четыре режима дня с образовательной программой. Время сна, еды, отдыха и школьных заданий не сокращается.
+ * Пункт «Турецкий / китайский» (language) по дням недели становится турецким (Пн, Ср, Пт) или китайским (Вт, Чт, Сб);
+ * в воскресенье все учебные пункты превращаются в повторение и отчёты (см. adaptItemForDate в lib/schedule.ts).
+ * В загруженные рабочие дни (A, B) занятия сокращены, недостающее время переносится на день C и субботу.
+ */
 export const DEFAULT_TEMPLATES: TemplateSeed[] = [
   {
     code: "A",
     name: "Школа + работа до 17:00",
-    description: "Школа, студия до 17:00, вечерняя учёба",
+    description: "Сокращённые занятия: Math 25, English 20 + слова 10, язык 10, C++ 15 мин. Остальное — в день C и субботу",
     color: "#8B5CF6",
     hasSchool: true,
     hasWork: true,
@@ -97,15 +120,17 @@ export const DEFAULT_TEMPLATES: TemplateSeed[] = [
       { start: "13:00", end: "13:25", title: "Дорога домой", category: "travel" },
       { start: "13:25", end: "14:00", title: "Обед и отдых", category: "meal" },
       { start: "14:00", end: "14:30", title: "Макияж и сборы", category: "routine" },
-      { start: "14:30", end: "14:40", title: "SAT Vocabulary", category: "sat_vocab" },
+      { start: "14:30", end: "14:40", title: "Повторение слов (карточки)", category: "vocab" },
       { start: "14:40", end: "15:25", title: "Дорога в студию", category: "travel" },
       { start: "15:25", end: "17:00", title: "Работа в студии", category: "work" },
       { start: "17:00", end: "18:00", title: "Дорога домой", category: "travel" },
       { start: "18:00", end: "18:15", title: "Переодеться и отдохнуть", category: "rest" },
       { start: "18:15", end: "19:00", title: "Школьные домашние задания", category: "homework" },
       { start: "19:00", end: "19:30", title: "Ужин", category: "meal" },
-      { start: "19:30", end: "20:30", title: "Домашние дела", category: "chores" },
-      { start: "20:30", end: "20:55", title: "Подготовка к SAT", category: "sat" },
+      { start: "19:30", end: "20:00", title: "Домашние дела", category: "chores" },
+      { start: "20:00", end: "20:25", title: "Mathematics (сокращённое занятие)", category: "math" },
+      { start: "20:25", end: "20:45", title: "English (сокращённое занятие)", category: "english" },
+      { start: "20:45", end: "20:55", title: "Турецкий / китайский язык", category: "language" },
       { start: "20:55", end: "21:10", title: "Изучение C++", category: "cpp" },
       { start: "21:10", end: "21:40", title: "Уход за собой", category: "selfcare" },
       { start: "21:40", end: "22:00", title: "Подготовка ко сну", category: "sleep_prep" },
@@ -115,7 +140,7 @@ export const DEFAULT_TEMPLATES: TemplateSeed[] = [
   {
     code: "B",
     name: "Школа + работа до 18:00",
-    description: "Длинная смена в студии",
+    description: "Самый загруженный день: Math 20, English 15 + слова 10, язык 10 мин. C++ переносится на субботу",
     color: "#6366F1",
     hasSchool: true,
     hasWork: true,
@@ -127,15 +152,17 @@ export const DEFAULT_TEMPLATES: TemplateSeed[] = [
       { start: "13:00", end: "13:25", title: "Дорога домой", category: "travel" },
       { start: "13:25", end: "14:00", title: "Обед и отдых", category: "meal" },
       { start: "14:00", end: "14:30", title: "Макияж и сборы", category: "routine" },
-      { start: "14:30", end: "14:40", title: "SAT Vocabulary", category: "sat_vocab" },
+      { start: "14:30", end: "14:40", title: "Повторение слов (карточки)", category: "vocab" },
       { start: "14:40", end: "15:25", title: "Дорога в студию", category: "travel" },
       { start: "15:25", end: "18:00", title: "Работа", category: "work" },
       { start: "18:00", end: "19:00", title: "Дорога домой", category: "travel" },
       { start: "19:00", end: "19:15", title: "Переодеться и отдохнуть", category: "rest" },
       { start: "19:15", end: "19:45", title: "Ужин", category: "meal" },
-      { start: "19:45", end: "20:45", title: "Домашние дела", category: "chores" },
-      { start: "20:45", end: "21:15", title: "Школьные домашние задания", category: "homework" },
-      { start: "21:15", end: "21:30", title: "C++ или SAT", category: "cpp" },
+      { start: "19:45", end: "20:15", title: "Домашние дела", category: "chores" },
+      { start: "20:15", end: "20:45", title: "Школьные домашние задания", category: "homework" },
+      { start: "20:45", end: "21:05", title: "Mathematics (сокращённое занятие)", category: "math" },
+      { start: "21:05", end: "21:20", title: "English (сокращённое занятие)", category: "english" },
+      { start: "21:20", end: "21:30", title: "Турецкий / китайский язык", category: "language" },
       { start: "21:30", end: "21:50", title: "Уход за собой", category: "selfcare" },
       { start: "21:50", end: "22:00", title: "Подготовка ко сну", category: "sleep_prep" },
       { start: "22:00", end: "06:40", title: "Сон", category: "sleep" },
@@ -144,7 +171,7 @@ export const DEFAULT_TEMPLATES: TemplateSeed[] = [
   {
     code: "C",
     name: "Школа без работы",
-    description: "Полноценный учебный день",
+    description: "Полная программа: Math 45, English 45, язык 15, C++ 45 мин и повторение слов",
     color: "#22D3EE",
     hasSchool: true,
     hasWork: false,
@@ -156,26 +183,27 @@ export const DEFAULT_TEMPLATES: TemplateSeed[] = [
       { start: "13:00", end: "13:25", title: "Дорога домой", category: "travel" },
       { start: "13:25", end: "14:00", title: "Обед", category: "meal" },
       { start: "14:00", end: "14:30", title: "Отдых", category: "rest" },
-      { start: "14:30", end: "15:15", title: "SAT Mathematics", category: "sat_math" },
+      { start: "14:30", end: "15:15", title: "Mathematics", category: "math" },
       { start: "15:15", end: "15:30", title: "Перерыв", category: "break" },
-      { start: "15:30", end: "16:15", title: "SAT Reading & Writing", category: "sat_rw" },
+      { start: "15:30", end: "16:15", title: "English", category: "english" },
       { start: "16:15", end: "17:15", title: "Домашние дела", category: "chores" },
       { start: "17:15", end: "18:15", title: "Школьные домашние задания", category: "homework" },
       { start: "18:15", end: "18:45", title: "Прогулка и отдых", category: "rest" },
       { start: "18:45", end: "19:15", title: "Ужин", category: "meal" },
-      { start: "19:15", end: "20:00", title: "C++ теория и конспект", category: "cpp" },
-      { start: "20:00", end: "20:10", title: "Перерыв", category: "break" },
-      { start: "20:10", end: "20:40", title: "C++ практика", category: "cpp" },
-      { start: "20:40", end: "21:00", title: "SAT Vocabulary", category: "sat_vocab" },
+      { start: "19:15", end: "19:30", title: "Турецкий / китайский язык", category: "language" },
+      { start: "19:30", end: "19:40", title: "Перерыв", category: "break" },
+      { start: "19:40", end: "20:25", title: "C++: теория и практика", category: "cpp" },
+      { start: "20:25", end: "20:40", title: "Повторение слов (карточки)", category: "vocab" },
+      { start: "20:40", end: "21:00", title: "Личное время", category: "personal" },
       { start: "21:00", end: "21:30", title: "Уход за собой", category: "selfcare" },
-      { start: "21:30", end: "22:00", title: "Чтение и личное время", category: "sleep_prep" },
+      { start: "21:30", end: "22:00", title: "Чтение и подготовка ко сну", category: "sleep_prep" },
       { start: "22:00", end: "06:40", title: "Сон", category: "sleep" },
     ],
   },
   {
     code: "D",
     name: "Выходной",
-    description: "Глубокая учёба и восстановление",
+    description: "Суббота: Math 60, English 60, китайский 20, C++ мини-проект. Воскресенье: только повторение и отчёты",
     color: "#10B981",
     hasSchool: false,
     hasWork: false,
@@ -183,26 +211,42 @@ export const DEFAULT_TEMPLATES: TemplateSeed[] = [
     items: [
       { start: "07:30", end: "08:30", title: "Подъём, уход и завтрак", category: "wake" },
       { start: "08:30", end: "09:30", title: "Домашние дела", category: "chores" },
-      { start: "09:30", end: "10:30", title: "SAT Mathematics", category: "sat_math" },
+      { start: "09:30", end: "10:30", title: "Mathematics", category: "math" },
       { start: "10:30", end: "10:45", title: "Перерыв", category: "break" },
-      { start: "10:45", end: "11:45", title: "SAT Reading & Writing", category: "sat_rw" },
-      { start: "11:45", end: "12:15", title: "Анализ ошибок SAT", category: "sat" },
+      { start: "10:45", end: "11:45", title: "English", category: "english" },
+      { start: "11:45", end: "12:15", title: "Работа над ошибками", category: "review" },
       { start: "12:15", end: "13:00", title: "Обед", category: "meal" },
       { start: "13:00", end: "14:00", title: "Прогулка и отдых", category: "rest" },
-      { start: "14:00", end: "15:00", title: "C++ теория", category: "cpp" },
+      { start: "14:00", end: "15:00", title: "C++: практика или мини-проект", category: "cpp" },
       { start: "15:00", end: "15:15", title: "Перерыв", category: "break" },
-      { start: "15:15", end: "16:00", title: "C++ мини-проект", category: "cpp" },
-      { start: "16:00", end: "17:00", title: "Личное время", category: "personal" },
+      { start: "15:15", end: "15:35", title: "Турецкий / китайский язык", category: "language" },
+      { start: "15:35", end: "17:00", title: "Личное время", category: "personal" },
       { start: "17:00", end: "18:00", title: "Школьные домашние задания", category: "homework" },
       { start: "18:00", end: "19:00", title: "Семья и ужин", category: "family" },
-      { start: "19:00", end: "19:30", title: "Английский язык", category: "english" },
-      { start: "19:30", end: "20:00", title: "Повторение", category: "review" },
+      { start: "19:00", end: "19:30", title: "Повторение слов (карточки)", category: "vocab" },
+      { start: "19:30", end: "20:00", title: "Повторение недели", category: "review" },
       { start: "20:00", end: "21:00", title: "Свободное время", category: "personal" },
       { start: "21:00", end: "22:00", title: "Уход за собой и подготовка ко сну", category: "sleep_prep" },
       { start: "22:00", end: "07:30", title: "Сон", category: "sleep" },
     ],
   },
 ];
+
+/** Подпись стандартных режимов версии 1 (до образовательной программы) — без подъёма и сна. */
+export const LEGACY_TEMPLATE_SIGNATURES: Record<string, string> = {
+  A: "410-425-routine|425-440-meal|440-450-routine|450-480-travel|480-780-school|780-805-travel|805-840-meal|840-870-routine|870-880-sat_vocab|880-925-travel|925-1020-work|1020-1080-travel|1080-1095-rest|1095-1140-homework|1140-1170-meal|1170-1230-chores|1230-1255-sat|1255-1270-cpp|1270-1300-selfcare",
+  B: "450-480-travel|480-780-school|780-805-travel|805-840-meal|840-870-routine|870-880-sat_vocab|880-925-travel|925-1080-work|1080-1140-travel|1140-1155-rest|1155-1185-meal|1185-1245-chores|1245-1275-homework|1275-1290-cpp|1290-1310-selfcare",
+  C: "450-480-travel|480-780-school|780-805-travel|805-840-meal|840-870-rest|870-915-sat_math|915-930-break|930-975-sat_rw|975-1035-chores|1035-1095-homework|1095-1125-rest|1125-1155-meal|1155-1200-cpp|1200-1210-break|1210-1240-cpp|1240-1260-sat_vocab|1260-1290-selfcare",
+  D: "510-570-chores|570-630-sat_math|630-645-break|645-705-sat_rw|705-735-sat|735-780-meal|780-840-rest|840-900-cpp|900-915-break|915-960-cpp|960-1020-personal|1020-1080-homework|1080-1140-family|1140-1170-english|1170-1200-review|1200-1260-personal",
+};
+
+export function templateSignature(items: { startMin: number; endMin: number; category: string }[]): string {
+  return [...items]
+    .filter((i) => !["wake", "sleep", "sleep_prep"].includes(i.category))
+    .sort((a, b) => a.startMin - b.startMin)
+    .map((i) => `${i.startMin}-${i.endMin}-${i.category}`)
+    .join("|");
+}
 
 export function templateItemsAsMinutes(t: TemplateSeed) {
   return t.items.map((it, i) => ({
@@ -238,9 +282,10 @@ export const DEFAULT_HABITS: HabitSeed[] = [
   { key: "school", title: "Посетить школу", appliesTo: "school" },
   { key: "school_homework", title: "Выполнить школьные задания", appliesTo: "all" },
   { key: "chores", title: "Выполнить домашние дела", appliesTo: "all" },
-  { key: "sat_math", title: "Изучать SAT Math", appliesTo: "all" },
-  { key: "sat_english", title: "Изучать SAT English", appliesTo: "all" },
-  { key: "vocab", title: "Повторить английские слова", appliesTo: "all" },
+  { key: "sat_math", title: "Заниматься Mathematics (SAT Math)", appliesTo: "all" },
+  { key: "sat_english", title: "Заниматься English (SAT R&W)", appliesTo: "all" },
+  { key: "language", title: "Турецкий или китайский язык", appliesTo: "all" },
+  { key: "vocab", title: "Повторить изученные слова", appliesTo: "all" },
   { key: "cpp", title: "Изучать C++", appliesTo: "all" },
   { key: "no_reels", title: "Не смотреть Reels и Shorts", appliesTo: "all" },
   { key: "selfcare", title: "Позаботиться о себе", appliesTo: "all" },
@@ -317,6 +362,7 @@ export const STARTER_VOCAB: { word: string; definition: string; translation: str
 ];
 
 export const SAT_LINKS = [
+  { title: "Desmos Graphing Calculator", url: "https://www.desmos.com/calculator", note: "Тот же калькулятор встроен в Bluebook" },
   { title: "Khan Academy — Digital SAT", url: "https://www.khanacademy.org/test-prep/digital-sat", note: "Бесплатная официальная подготовка" },
   { title: "College Board — SAT Suite", url: "https://satsuite.collegeboard.org/sat", note: "Даты, регистрация, правила" },
   { title: "Bluebook", url: "https://bluebook.collegeboard.org/", note: "Официальные пробные тесты" },

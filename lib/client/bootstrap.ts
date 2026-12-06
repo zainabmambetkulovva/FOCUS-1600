@@ -77,7 +77,8 @@ export async function resetProgressEverywhere() {
   const d = db();
   const tables = [
     d.vocabularyReview, d.vocabularyWord, d.taskCompletion, d.dailyTask, d.dailyPlan, d.studySession,
-    d.satError, d.satResult, d.satTopic, d.cppProgress, d.cppTopic, d.habitLog, d.outbox,
+    d.errorJournal, d.satResult, d.satTopic, d.cppProgress, d.cppTopic, d.habitLog, d.outbox,
+    d.lessonProgress, d.assessmentAttempt, d.exerciseAttempt, d.skillProgress, d.weeklyReport,
   ];
   await d.transaction("rw", tables, async () => {
     for (const t of tables) await t.clear();

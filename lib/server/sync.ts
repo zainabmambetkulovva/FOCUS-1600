@@ -4,6 +4,8 @@ import { prisma } from "./db";
 import {
   ENTITY_ORDER,
   ENTITY_SPECS,
+  LARGE_JSON_FIELDS,
+  LEGACY_ENTITY,
   MAX_OPS_PER_PUSH,
   isEntityName,
   type EntityName,
@@ -62,7 +64,7 @@ function coerceField(name: string, spec: FieldSpec, value: unknown): unknown {
     }
     case "json": {
       const str = JSON.stringify(value);
-      if (str.length > 20_000) throw new Error(`Поле ${name} слишком большое`);
+      if (str.length > (LARGE_JSON_FIELDS.has(name) ? 200_000 : 20_000)) throw new Error(`Поле ${name} слишком большое`);
       return value as Prisma.InputJsonValue;
     }
   }
@@ -72,8 +74,12 @@ export function validateOpData(entity: EntityName, data: Record<string, unknown>
   const spec = ENTITY_SPECS[entity].fields as Record<string, FieldSpec>;
   const out: Record<string, unknown> = {};
   for (const [name, fs] of Object.entries(spec)) {
-    if (!(name in data)) {
-      if (partial) continue;
+    if (!(name in data) || (data[name] === null && !fs.nullable && fs.def !== undefined)) {
+      if (partial && !(name in data)) continue;
+      if (fs.def !== undefined) {
+        if (!partial) out[name] = fs.def;
+        continue;
+      }
       if (fs.nullable) {
         out[name] = null;
         continue;
@@ -91,13 +97,57 @@ const PARENT_REFS: Partial<Record<EntityName, { field: string; entity: EntityNam
   dailyPlan: [{ field: "templateId", entity: "scheduleTemplate" }],
   dailyTask: [{ field: "planId", entity: "dailyPlan" }],
   taskCompletion: [{ field: "taskId", entity: "dailyTask" }],
-  satError: [{ field: "topicId", entity: "satTopic" }],
+  errorJournal: [{ field: "topicId", entity: "satTopic" }],
+  exerciseAttempt: [{ field: "attemptId", entity: "assessmentAttempt" }],
   vocabularyReview: [{ field: "wordId", entity: "vocabularyWord" }],
   cppProgress: [{ field: "topicId", entity: "cppTopic" }],
   habitLog: [{ field: "habitId", entity: "habit" }],
 };
 
+/** Ссылки на общий каталог учебной программы (без deviceId): запись каталога должна существовать. */
+const CATALOG_REFS: Partial<Record<EntityName, { field: string; model: string }[]>> = {
+  lessonProgress: [{ field: "lessonId", model: "lesson" }],
+  assessmentAttempt: [{ field: "assessmentId", model: "assessment" }],
+};
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+async function existingCatalogIds(model: string, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows: { id: string }[] = await (prisma as any)[model].findMany({ where: { id: { in: ids } }, select: { id: true } });
+  return new Set(rows.map((r) => r.id));
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+async function checkCatalog(entity: EntityName, data: Record<string, unknown>) {
+  for (const ref of CATALOG_REFS[entity] ?? []) {
+    const v = data[ref.field];
+    if (typeof v !== "string") continue;
+    if (!(await existingCatalogIds(ref.model, [v])).has(v)) throw new Error(`Нет записи каталога ${ref.model}: ${v}`);
+  }
+}
+
+/** Старый клиент (кеш PWA) прислал satError — переводим в формат единого журнала ошибок. */
+function upgradeLegacyData(legacy: string, data: Record<string, unknown>): Record<string, unknown> {
+  if (legacy !== "satError") return data;
+  const section = data.section === "rw" ? "rw" : "math";
+  return {
+    subject: section === "rw" ? "english" : "math",
+    topicName: null,
+    lessonId: null,
+    exerciseId: null,
+    difficulty: null,
+    status: data.reviewed ? "fixed" : "open",
+    stage: 0,
+    nextReviewAt: data.reviewed ? null : Date.now(),
+    occurrences: 1,
+    fixedAt: data.reviewed ? Date.now() : null,
+    ...data,
+    section,
+  };
+}
+
 async function checkParents(deviceId: string, entity: EntityName, data: Record<string, unknown>) {
+  await checkCatalog(entity, data);
   for (const ref of PARENT_REFS[entity] ?? []) {
     const parentId = data[ref.field];
     if (parentId === null || parentId === undefined) continue;
@@ -164,17 +214,21 @@ export function parseOps(body: unknown): SyncOp[] {
   return raw.map((o) => {
     const op = o as Partial<SyncOp>;
     if (!op || typeof op !== "object") throw new HttpError(400, "Неверная операция");
-    if (!isEntityName(op.entity)) throw new HttpError(400, "Неизвестная сущность");
+    const rawEntity = op.entity as string | undefined;
+    const legacy = typeof rawEntity === "string" && rawEntity in LEGACY_ENTITY ? rawEntity : null;
+    const entity = legacy ? LEGACY_ENTITY[legacy] : rawEntity;
+    if (!isEntityName(entity)) throw new HttpError(400, "Неизвестная сущность");
     if (typeof op.id !== "string" || !ID_RE.test(op.id)) throw new HttpError(400, "Неверный id");
     if (typeof op.opId !== "string" || op.opId.length > 400) throw new HttpError(400, "Неверный opId");
     if (typeof op.updatedAt !== "number" || !Number.isFinite(op.updatedAt)) throw new HttpError(400, "Неверный updatedAt");
+    const data = op.data && typeof op.data === "object" ? (op.data as Record<string, unknown>) : {};
     return {
       opId: op.opId,
-      entity: op.entity,
+      entity,
       id: op.id,
       updatedAt: Math.min(op.updatedAt, Date.now() + 5 * 60_000),
       deleted: !!op.deleted,
-      data: op.data && typeof op.data === "object" ? (op.data as Record<string, unknown>) : {},
+      data: legacy ? upgradeLegacyData(legacy, data) : data,
     };
   });
 }
@@ -235,6 +289,16 @@ export async function applyOps(deviceId: string, ops: SyncOp[]): Promise<SyncOpR
       }
     }
     let valid = prepared;
+    for (const ref of CATALOG_REFS[entity] ?? []) {
+      const ids = [...new Set(valid.map((p) => p.data[ref.field]).filter((v): v is string => typeof v === "string"))];
+      const found = await existingCatalogIds(ref.model, ids);
+      valid = valid.filter((p) => {
+        const v = p.data[ref.field];
+        if (typeof v !== "string" || found.has(v)) return true;
+        results.push({ opId: p.op.opId, status: "rejected", error: `Нет записи каталога ${ref.model}: ${v}` });
+        return false;
+      });
+    }
     for (const ref of PARENT_REFS[entity] ?? []) {
       const ids = [...new Set(valid.map((p) => p.data[ref.field]).filter((v): v is string => typeof v === "string"))];
       if (!ids.length) continue;
@@ -345,7 +409,12 @@ export async function resetProgress(deviceId: string) {
     prisma.dailyTask.deleteMany({ where: { deviceId } }),
     prisma.dailyPlan.deleteMany({ where: { deviceId } }),
     prisma.studySession.deleteMany({ where: { deviceId } }),
-    prisma.sATError.deleteMany({ where: { deviceId } }),
+    prisma.exerciseAttempt.deleteMany({ where: { deviceId } }),
+    prisma.assessmentAttempt.deleteMany({ where: { deviceId } }),
+    prisma.lessonProgress.deleteMany({ where: { deviceId } }),
+    prisma.skillProgress.deleteMany({ where: { deviceId } }),
+    prisma.weeklyReport.deleteMany({ where: { deviceId } }),
+    prisma.errorJournal.deleteMany({ where: { deviceId } }),
     prisma.sATResult.deleteMany({ where: { deviceId } }),
     prisma.sATTopic.deleteMany({ where: { deviceId } }),
     prisma.cppProgress.deleteMany({ where: { deviceId } }),

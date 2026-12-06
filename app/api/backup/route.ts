@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { jsonError, noStore, requireDevice, HttpError } from "@/lib/server/auth";
 import { applyOps, exportDevice } from "@/lib/server/sync";
-import { ENTITY_ORDER, isEntityName, type SyncOp } from "@/lib/entities";
+import { ENTITY_ORDER, LEGACY_ENTITY, isEntityName, type SyncOp } from "@/lib/entities";
+import { parseOps } from "@/lib/server/sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,6 +47,15 @@ export async function POST(req: Request) {
           data: r,
         });
       }
+    }
+    // Резервные копии старых версий (например, satError → errorJournal).
+    for (const legacy of Object.keys(LEGACY_ENTITY)) {
+      const rows = body.data[legacy];
+      if (!Array.isArray(rows)) continue;
+      const raw = (rows as Record<string, unknown>[])
+        .filter((r) => r && typeof r.id === "string")
+        .map((r) => ({ opId: `import:${legacy}:${r.id}`, entity: legacy, id: r.id, updatedAt: typeof r.updatedAt === "number" ? r.updatedAt : Date.now(), deleted: false, data: r }));
+      for (let i = 0; i < raw.length; i += 200) ops.push(...parseOps({ ops: raw.slice(i, i + 200) }));
     }
     if (ops.length > 50_000) throw new HttpError(413, "Слишком большая резервная копия");
     const results = await applyOps(deviceId, ops);
