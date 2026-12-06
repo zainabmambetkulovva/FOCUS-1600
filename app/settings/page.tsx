@@ -328,7 +328,7 @@ function SyncSection() {
   const rejected = useLiveQuery(() => getMeta<{ key: string; error?: string; at: number }[]>("syncRejected"), []);
   return (
     <div id="sync">
-      <SectionTitle>Синхронизация с Neon</SectionTitle>
+      <SectionTitle>Синхронизация с сервером</SectionTitle>
       <Group>
         <Row
           icon={<Cloud size={17} />}
@@ -400,7 +400,7 @@ function DataSection() {
         <Row icon={<Lock size={17} />} title="Зашифрованная копия" subtitle="AES-256-GCM с паролем" onClick={() => setEncOpen(true)} />
         <Row
           icon={<Cloud size={17} />}
-          title="Копия с сервера (Neon)"
+          title="Копия с сервера"
           onClick={async () => {
             try {
               const data = await api<unknown>("/api/backup");

@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Экспорт всех данных устройства с сервера (источник истины — Neon). */
+/** Экспорт всех данных устройства с сервера (источник истины — PostgreSQL). */
 export async function GET(req: Request) {
   try {
     const deviceId = await requireDevice(req);

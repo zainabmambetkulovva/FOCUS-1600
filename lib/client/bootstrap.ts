@@ -37,7 +37,7 @@ async function doBootstrap() {
   startSyncLoop();
 }
 
-/** Восстановление на новом устройстве по ключу восстановления: заменяет локальные данные данными из Neon. */
+/** Восстановление на новом устройстве по ключу восстановления: заменяет локальные данные данными из PostgreSQL. */
 export async function restoreFromRecoveryKey(key: string) {
   const creds = decodeRecoveryKey(key);
   if (!creds) throw new Error("Неверный формат ключа восстановления");

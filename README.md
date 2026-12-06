@@ -1,7 +1,7 @@
 # FOCUS 1600
 
 Персональное PWA для дисциплины, расписания, подготовки к **SAT 1600** и пути к **Senior C++ Developer**.
-Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Framer Motion · Lucide · Recharts · Prisma + Neon PostgreSQL · IndexedDB (Dexie) · Service Worker · Web Push.
+Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Framer Motion · Lucide · Recharts · Prisma + PostgreSQL (Supabase или Neon) · IndexedDB (Dexie) · Service Worker · Web Push.
 
 Часовой пояс: Asia/Bishkek (UTC+6). Интерфейс на русском.
 
@@ -21,7 +21,7 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Framer Motion · Luci
 ## Архитектура данных
 
 - **Без регистрации.** При первом запуске создаётся ключ устройства: UUID и 256-битный секрет. На сервере хранится только SHA-256 секрета. Каждый API-запрос проверяет ключ, и все выборки фильтруются по `deviceId`.
-- **Offline-first.** Все изменения сначала пишутся в IndexedDB и в очередь (outbox), потом синхронизируются с Neon (`/api/sync`). id задаёт клиент, конфликты решаются по принципу last-write-wins, поэтому повторная отправка не создаёт дублей.
+- **Offline-first.** Все изменения сначала пишутся в IndexedDB и в очередь (outbox), потом синхронизируются с PostgreSQL (`/api/sync`). id задаёт клиент, конфликты решаются по принципу last-write-wins, поэтому повторная отправка не создаёт дублей.
 - **Ключ восстановления** (Настройки → Данные) переносит данные на новый iPhone.
 - Секреты (`DATABASE_URL`, `VAPID_PRIVATE_KEY`, `CRON_SECRET`) используются только на сервере.
 
@@ -37,9 +37,10 @@ npm run dev
 
 Проверки: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
-## Подключение Neon
+## Подключение базы (Supabase или Neon)
 
-1. Vercel → проект → **Storage → Create → Neon** (бесплатный план) или аккаунт на console.neon.tech.
+1. **Supabase:** Project Settings → Database → Connection string. Pooled-строку (порт 6543, с `?pgbouncer=true`) — в `DATABASE_URL`, прямую (порт 5432) — в `DATABASE_URL_UNPOOLED`.
+1. **Neon:** Vercel → проект → **Storage → Create → Neon** (бесплатный план) или аккаунт на console.neon.tech.
 2. Скопируйте pooled-строку в `DATABASE_URL`, а прямую (без `-pooler`) — в `DATABASE_URL_UNPOOLED`.
 3. При деплое `npm run vercel-build` выполняет `prisma migrate deploy` и seed четырёх режимов.
 
