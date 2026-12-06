@@ -163,7 +163,7 @@ test("SAT не дублирует предметы в статистике", () 
 test("уведомления по предметам: выключенный предмет молчит, ссылка ведёт в раздел", () => {
   const date = "2026-12-07";
   const start = Date.UTC(2026, 11, 7, 12, 0) - 6 * 3600_000; // 12:00 Бишкек
-  const tasks = [{ id: "t1", title: "Турецкий", startMin: 720, endMin: 750, category: "turkish", notify: true, sortOrder: 0 }];
+  const tasks = [{ id: "t1", date, title: "Турецкий", startMin: 720, endMin: 750, category: "turkish", notify: true, sortOrder: 0 }];
   const base = { notificationsEnabled: true, notifyLeadMinutes: 5, notifyAtStart: true, soundEnabled: true };
   const on = planNotifications(start + 1000, [{ date, dayType: "normal", tasks }], base, new Set());
   assert.equal(on.length, 2); // напоминание за 5 минут и в момент начала
