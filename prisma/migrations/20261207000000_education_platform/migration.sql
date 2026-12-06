@@ -18,6 +18,9 @@ ADD COLUMN     "pinyin" TEXT,
 ADD COLUMN     "source" TEXT NOT NULL DEFAULT 'manual',
 ADD COLUMN     "translationKy" TEXT;
 
+-- До образовательной платформы словарь содержал только слова SAT.
+UPDATE "VocabularyWord" SET "category" = 'sat';
+
 -- Единый журнал ошибок: таблица SATError ПЕРЕИМЕНОВЫВАЕТСЯ (данные сохраняются).
 ALTER TABLE "SATError" RENAME TO "ErrorJournal";
 ALTER TABLE "ErrorJournal" RENAME CONSTRAINT "SATError_pkey" TO "ErrorJournal_pkey";

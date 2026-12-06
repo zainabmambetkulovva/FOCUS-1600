@@ -389,7 +389,7 @@ async function logError(o: { deviceId: string; item: AssessmentItem; given: stri
     date: dateKey(o.now),
     subject,
     section: subject === "math" ? "math" : subject === "english" && ref?.lesson.tags?.includes("sat") ? "rw" : null,
-    topicId: o.item.lessonId,
+    topicId: null, // topicId ссылается на темы SAT (SATTopic); урок хранится в lessonId
     topicName: ex.topic ?? ref?.lesson.title ?? null,
     lessonId: o.item.lessonId,
     exerciseId: o.item.id,
