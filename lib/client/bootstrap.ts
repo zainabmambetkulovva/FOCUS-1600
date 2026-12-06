@@ -4,8 +4,9 @@ import { decodeRecoveryKey, getCreds, saveCreds, uuid } from "./device";
 import { seedCpp, seedLocal } from "./seed";
 import { api, register, startSyncLoop, syncNow, ApiError } from "./sync";
 import { putMany } from "./store";
-import { SAT_TOPICS, STARTER_VOCAB } from "../defaults";
+import { SAT_TOPICS, starterVocabRecords } from "../defaults";
 import { ensureDayPlan } from "./actions";
+import { recordTurkishInitialDiagnostic, upgradeLegacyTemplates } from "./edu";
 import { dateKey } from "../time";
 
 let booted: Promise<void> | null = null;
@@ -33,6 +34,8 @@ async function doBootstrap() {
     if (!hasTemplates) await seedLocal(creds.deviceId);
     await setMeta("seeded", true);
   }
+  await upgradeLegacyTemplates().catch((e) => console.warn("upgradeLegacyTemplates", e));
+  await recordTurkishInitialDiagnostic().catch((e) => console.warn("trInitialDiag", e));
   await ensureDayPlan(dateKey(Date.now())).catch((e) => console.warn("ensureDayPlan", e));
   startSyncLoop();
 }
@@ -91,7 +94,7 @@ export async function resetProgressEverywhere() {
   await seedCpp();
   await putMany(
     "vocabularyWord",
-    STARTER_VOCAB.map((w) => ({ id: uuid(), ...w, ease: 2.5, intervalDays: 0, reps: 0, lapses: 0, dueAt: Date.now(), learnedAt: null })),
+    starterVocabRecords(Date.now()).map((w) => ({ id: uuid(), ...w })),
   );
   await ensureDayPlan(dateKey(Date.now()));
   await syncNow();

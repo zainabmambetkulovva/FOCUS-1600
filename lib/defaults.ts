@@ -379,3 +379,28 @@ export const SAT_MILESTONES = [
   { key: "1550", title: "1550 баллов", target: 1550, hint: "" },
   { key: "1600", title: "1600 баллов", target: 1600, hint: "" },
 ];
+
+/** Стартовые SAT-слова в формате записи словаря (без прогресса повторений). */
+export function starterVocabRecords(now: number) {
+  return STARTER_VOCAB.map((w) => ({
+    language: "en" as const,
+    category: "sat",
+    word: w.word,
+    definition: w.definition,
+    translation: w.translation,
+    translationKy: null,
+    pinyin: null,
+    example: w.example,
+    exampleTranslation: null,
+    favorite: false,
+    source: "starter" as const,
+    lessonId: null,
+    lastReviewedAt: null,
+    ease: 2.5,
+    intervalDays: 0,
+    reps: 0,
+    lapses: 0,
+    dueAt: now,
+    learnedAt: null,
+  }));
+}

@@ -80,7 +80,7 @@ export default function TodayPage() {
   const current = cn2?.current ?? null;
   const next = cn2?.next ?? null;
   const studyToday = extra ? studyMinutesByDate(extra.sessions, extra.tasks, extra.comps, now).get(today) : undefined;
-  const studyMin = studyToday ? Math.round(studyToday.sat + studyToday.cpp + studyToday.english + studyToday.homework + studyToday.other) : 0;
+  const studyMin = studyToday ? Math.round(Object.values(studyToday).reduce((a, b) => a + b, 0)) : 0;
   const goal = settings?.dailyStudyGoalMinutes ?? 90;
   const best = extra ? bestSat(extra.sat) : null;
   const cppPct = extra ? cppPlanPercent(extra.cppP, extra.cppTotal) : 0;
