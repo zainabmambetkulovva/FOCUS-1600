@@ -165,7 +165,7 @@ export function parseOps(body: unknown): SyncOp[] {
     if (!op || typeof op !== "object") throw new HttpError(400, "Неверная операция");
     if (!isEntityName(op.entity)) throw new HttpError(400, "Неизвестная сущность");
     if (typeof op.id !== "string" || !ID_RE.test(op.id)) throw new HttpError(400, "Неверный id");
-    if (typeof op.opId !== "string" || op.opId.length > 100) throw new HttpError(400, "Неверный opId");
+    if (typeof op.opId !== "string" || op.opId.length > 400) throw new HttpError(400, "Неверный opId");
     if (typeof op.updatedAt !== "number" || !Number.isFinite(op.updatedAt)) throw new HttpError(400, "Неверный updatedAt");
     return {
       opId: op.opId,
