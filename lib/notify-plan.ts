@@ -18,6 +18,65 @@ export interface NotifySettings {
   notifyLeadMinutes: number;
   notifyAtStart: boolean;
   soundEnabled: boolean;
+  /** Уведомления по предметам (настройки обучения). Отсутствующий ключ = включено. */
+  subjectNotify?: Record<string, boolean>;
+}
+
+/** Ключ переключателя «уведомления по предмету» для категории задачи. */
+export function notifyKeyFor(category: string): string | null {
+  switch (category) {
+    case "english":
+    case "sat_rw":
+      return "english";
+    case "turkish":
+    case "chinese":
+    case "cpp":
+      return category;
+    case "math":
+    case "sat":
+    case "sat_math":
+      return "math";
+    case "vocab":
+    case "sat_vocab":
+      return "vocab";
+    case "review":
+      return "errors";
+    case "weekly_report":
+      return "report";
+    default:
+      return null;
+  }
+}
+
+const subjectOn = (s: NotifySettings, category: string) => {
+  const k = notifyKeyFor(category);
+  return !k || s.subjectNotify?.[k] !== false;
+};
+
+/** Куда ведёт уведомление: учебные пункты открывают нужный раздел программы. */
+export function urlFor(category: string): string {
+  switch (category) {
+    case "english":
+    case "turkish":
+    case "chinese":
+    case "math":
+      return `/study/${category}`;
+    case "sat":
+    case "sat_math":
+    case "sat_rw":
+      return "/study/sat";
+    case "vocab":
+    case "sat_vocab":
+      return "/study/vocab";
+    case "review":
+      return "/study/errors";
+    case "weekly_report":
+      return "/study/report";
+    case "cpp":
+      return "/study/cpp";
+    default:
+      return "/";
+  }
 }
 
 export interface PlannedNotification {
@@ -40,7 +99,21 @@ function startMessage(task: TaskLike): string {
     case "homework":
       return "Время домашнего задания";
     case "sat_vocab":
-      return "Время повторить SAT-слова";
+    case "vocab":
+      return "Время повторить слова — карточки ждут";
+    case "english":
+      return `English: ${task.title}. Откройте текущий урок`;
+    case "turkish":
+      return `Türkçe zamanı! ${task.title}`;
+    case "chinese":
+      return `学习中文 — ${task.title}`;
+    case "math":
+    case "sat_math":
+      return `Математика: ${task.title}`;
+    case "review":
+      return "Повторение: журнал ошибок и материал недели";
+    case "weekly_report":
+      return "Воскресный отчёт: подведите итоги недели";
     default:
       return `Начинается: ${task.title}`;
   }
@@ -61,6 +134,7 @@ export function planNotifications(
     if (day.dayType !== "normal") continue; // отдых/болезнь/праздник — без напоминаний
     for (const { task, start } of toTimeline(day.date, day.tasks)) {
       if (!task.notify || task.category === "sleep") continue;
+      if (!subjectOn(settings, task.category)) continue;
       if (closedTaskIds.has(task.id)) continue;
       const base = `${day.date}:${task.id}:${start}`;
       const reminderAt = start - lead * MIN_MS;
@@ -70,7 +144,7 @@ export function planNotifications(
           at: reminderAt,
           title: "FOCUS 1600",
           body: `Через ${lead} минут начинается ${task.title}`,
-          url: "/",
+          url: urlFor(task.category),
           silent: !settings.soundEnabled,
         });
       }
@@ -80,7 +154,7 @@ export function planNotifications(
           at: start,
           title: "FOCUS 1600",
           body: startMessage(task),
-          url: "/",
+          url: urlFor(task.category),
           silent: !settings.soundEnabled,
         });
       }
@@ -114,6 +188,51 @@ export function focusEndNotifications(now: number, sessions: RunningSessionLike[
         silent: !settings.soundEnabled,
       });
     }
+  }
+  return out;
+}
+
+export interface LearningDigest {
+  /** Дата (Asia/Bishkek) и время отправки в минутах от полуночи. */
+  date: string;
+  at: number;
+  weekday: number;
+  wordsDue: number;
+  errorsDue: number;
+  reportSaved: boolean;
+}
+
+/**
+ * Учебная сводка: один раз в день — сколько слов и ошибок ждут повторения (только если они есть);
+ * в воскресенье — напоминание о недельном отчёте, если он ещё не сохранён.
+ */
+export function learningDigestNotifications(now: number, d: LearningDigest, settings: NotifySettings): PlannedNotification[] {
+  if (!settings.notificationsEnabled) return [];
+  const inWindow = d.at <= now && d.at > now - LOOKBACK_MS;
+  if (!inWindow) return [];
+  const out: PlannedNotification[] = [];
+  const parts: string[] = [];
+  if (d.wordsDue > 0 && settings.subjectNotify?.vocab !== false) parts.push(`${d.wordsDue} слов`);
+  if (d.errorsDue > 0 && settings.subjectNotify?.errors !== false) parts.push(`${d.errorsDue} ошибок`);
+  if (parts.length) {
+    out.push({
+      key: `digest:${d.date}`,
+      at: d.at,
+      title: "FOCUS 1600 · повторение",
+      body: `Сегодня к повторению: ${parts.join(" и ")}.`,
+      url: d.errorsDue > 0 && settings.subjectNotify?.errors !== false ? "/study/errors" : "/study/vocab",
+      silent: !settings.soundEnabled,
+    });
+  }
+  if (d.weekday === 0 && !d.reportSaved && settings.subjectNotify?.report !== false) {
+    out.push({
+      key: `report:${d.date}`,
+      at: d.at,
+      title: "Отчёт недели",
+      body: "Воскресенье — время подвести итоги и сохранить отчёт недели.",
+      url: "/study/report",
+      silent: !settings.soundEnabled,
+    });
   }
   return out;
 }

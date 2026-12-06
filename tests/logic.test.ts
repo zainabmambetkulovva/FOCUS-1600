@@ -86,22 +86,22 @@ test("выбор режима: явный план → день недели →
 test("уведомления: напоминание за 5 минут и в момент начала, один раз в окне", () => {
   const d = "2026-12-07";
   const tasks = tasksFor(d, "C");
-  const sat = tasks.find((t) => t.title === "SAT Mathematics")!;
+  const sat = tasks.find((t) => t.category === "math")!;
   const start = atMinute(d, sat.startMin);
   const settings = { notificationsEnabled: true, notifyLeadMinutes: 5, notifyAtStart: true, soundEnabled: true };
   const days = [{ date: d, dayType: "normal", tasks }];
   const pre = planNotifications(start - 5 * MIN + 30_000, days, settings, new Set());
-  assert.ok(pre.some((n) => n.body === "Через 5 минут начинается SAT Mathematics"));
+  assert.ok(pre.some((n) => n.body === `Через 5 минут начинается ${sat.title}`));
   const atStart = planNotifications(start + 1000, days, settings, new Set());
-  assert.ok(atStart.some((n) => n.key.startsWith("start:") && n.body.includes("SAT Mathematics")));
+  assert.ok(atStart.some((n) => n.key.startsWith("start:") && n.body.includes("Математика")));
   // Вне окна — ничего
-  const late = planNotifications(start + LOOKBACK_MS + MIN, days, settings, new Set()).filter((n) => n.body.includes("SAT Mathematics"));
+  const late = planNotifications(start + LOOKBACK_MS + MIN, days, settings, new Set()).filter((n) => n.body.includes("Математика"));
   assert.equal(late.length, 0);
   // Ключ стабилен (защита от дублей на уровне БД)
   const again = planNotifications(start + 2000, days, settings, new Set());
   assert.deepEqual(atStart.map((n) => n.key).sort(), again.map((n) => n.key).sort());
   // Выполненная задача — без уведомлений
-  const closed = planNotifications(start + 1000, days, settings, new Set([sat.id])).filter((n) => n.body.includes("SAT Mathematics"));
+  const closed = planNotifications(start + 1000, days, settings, new Set([sat.id])).filter((n) => n.body.includes("Математика"));
   assert.equal(closed.length, 0);
   // День отдыха — без уведомлений
   assert.equal(planNotifications(start + 1000, [{ ...days[0], dayType: "rest" }], settings, new Set()).length, 0);
