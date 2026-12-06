@@ -5,7 +5,7 @@
  */
 import { db, getMeta, setMeta } from "./db";
 import { getCreds, uuid } from "./device";
-import { atomically, live, patch, put, putMany, remove } from "./store";
+import { atomically, live, patch, put, putMany, remove, writeBatch, type BatchOp } from "./store";
 import { assessmentById, exerciseById, lessonById, subjectOfLesson, getSubject, type AssessmentItem } from "../edu/catalog";
 import { checkAnswer, expectedText, promptText, summarize, type UserAnswer } from "../edu/grade";
 import { reviewError } from "../edu/srs";
@@ -266,9 +266,12 @@ export async function submitAssessment(
   }
 
   let addedWords = 0;
-  await atomically(["assessmentAttempt", "exerciseAttempt", "skillProgress", "errorJournal", "lessonProgress"], async () => {
-    await put("assessmentAttempt", {
-      id: attemptId,
+  // Все записи — одной транзакцией (writeBatch ждёт только промисы Dexie внутри транзакции).
+  const ops: BatchOp[] = [];
+  ops.push({
+    entity: "assessmentAttempt",
+    id: attemptId,
+    build: () => ({
       assessmentId: def.id,
       subject: def.subject,
       kind: def.kind,
@@ -282,72 +285,84 @@ export async function submitAssessment(
       scorePct: sum.pct,
       passed,
       answers,
-    });
-
-    await putMany(
-      "exerciseAttempt",
-      graded.map((g) => ({
+    }),
+  });
+  for (const g of graded) {
+    ops.push({
+      entity: "exerciseAttempt",
+      id: uuid(),
+      build: () => ({
         attemptId,
         exerciseId: g.item.id,
         lessonId: g.item.lessonId,
         subject: def.subject,
         skill: g.item.ex.skill ?? null,
         kind: g.item.ex.kind,
-        context: "assessment" as const,
+        context: "assessment",
         answer: answerToString(g.answer).slice(0, 2000),
         correct: g.res.correct === true,
         date,
         at: now,
         durationSec: null,
-      })),
-    );
-
-    for (const d of skillDelta.values()) {
-      const id = skillId(deviceId, d.subject, d.skill);
-      const prev = await db().skillProgress.get(id);
-      const base = prev && !prev.deletedAt ? prev : { correct: 0, total: 0, recent: [] as boolean[] };
-      await put("skillProgress", {
-        id,
-        subject: d.subject,
-        skill: d.skill,
-        correct: base.correct + d.results.filter(Boolean).length,
-        total: base.total + d.results.length,
-        recent: [...base.recent, ...d.results].slice(-20),
-        lastAssessedAt: now,
-      });
-    }
-
-    for (const g of graded) {
-      if (g.res.correct !== false) continue;
-      await logError({ deviceId, item: g.item, given: g.res.given, expected: g.res.expected, subject: def.subject, now });
-    }
+      }),
+    });
+  }
+  for (const d of skillDelta.values()) {
+    ops.push({
+      entity: "skillProgress",
+      id: skillId(deviceId, d.subject, d.skill),
+      build: (prev) => {
+        const base = (prev as { correct: number; total: number; recent: boolean[] } | undefined) ?? { correct: 0, total: 0, recent: [] as boolean[] };
+        return {
+          subject: d.subject,
+          skill: d.skill,
+          correct: base.correct + d.results.filter(Boolean).length,
+          total: base.total + d.results.length,
+          recent: [...base.recent, ...d.results].slice(-20),
+          lastAssessedAt: now,
+        };
+      },
+    });
+  }
+  for (const g of graded) {
+    if (g.res.correct === false) ops.push(errorOp({ deviceId, item: g.item, given: g.res.given, expected: g.res.expected, subject: def.subject, now }));
     // Верный ответ на задание из журнала ошибок продвигает его повторение.
-    for (const g of graded) {
-      if (g.res.correct !== true) continue;
-      const e = await db().errorJournal.get(errId(deviceId, g.item.id));
-      if (e && !e.deletedAt && e.status !== "fixed" && (e.nextReviewAt ?? 0) <= now) {
-        await patch("errorJournal", e.id, { ...reviewError(e, true, now), reviewed: true });
-      }
-    }
-
-    if (def.kind === "lesson_quiz" && def.lessonId) {
-      const { id, rec, subject } = await getLp(def.lessonId);
-      const base = rec ?? { id, ...blankLp(def.lessonId, subject) };
-      const wasPassed = base.status === "passed";
-      await put("lessonProgress", {
-        ...base,
-        id,
-        status: wasPassed || passed ? "passed" : "learning",
-        method: wasPassed ? base.method : passed ? (opts.testOut ? "test_out" : "lesson") : base.method,
-        bestScore: Math.max(base.bestScore ?? 0, sum.pct),
-        lastScore: sum.pct,
-        attempts: (base.attempts ?? 0) + 1,
-        passedAt: wasPassed ? base.passedAt : passed ? now : null,
-        sections: [...new Set([...(base.sections ?? []), "quiz"])],
-        lastActivityDate: date,
+    if (g.res.correct === true) {
+      ops.push({
+        entity: "errorJournal",
+        id: errId(deviceId, g.item.id),
+        build: (prev) => {
+          const e = prev as unknown as ErrorEntry | undefined;
+          if (!e || e.status === "fixed" || (e.nextReviewAt ?? 0) > now) return null;
+          return { ...e, ...reviewError(e, true, now), reviewed: true };
+        },
       });
     }
-  });
+  }
+  if (def.kind === "lesson_quiz" && def.lessonId) {
+    const lessonId = def.lessonId;
+    const subject = subjectOfLesson(lessonId) ?? "unknown";
+    ops.push({
+      entity: "lessonProgress",
+      id: lpId(deviceId, lessonId),
+      build: (prev) => {
+        const base = (prev as unknown as LessonProgress | undefined) ?? { ...blankLp(lessonId, subject) };
+        const wasPassed = base.status === "passed";
+        return {
+          ...base,
+          status: wasPassed || passed ? "passed" : "learning",
+          method: wasPassed ? base.method : passed ? (opts.testOut ? "test_out" : "lesson") : base.method,
+          bestScore: Math.max(base.bestScore ?? 0, sum.pct),
+          lastScore: sum.pct,
+          attempts: (base.attempts ?? 0) + 1,
+          passedAt: wasPassed ? base.passedAt : passed ? now : null,
+          sections: [...new Set([...(base.sections ?? []), "quiz"])],
+          lastActivityDate: date,
+        };
+      },
+    });
+  }
+  await writeBatch(ops);
 
   if (def.kind === "lesson_quiz" && def.lessonId && passed) addedWords = await addLessonWords(def.lessonId);
 
@@ -364,48 +379,52 @@ export async function submitAssessment(
   };
 }
 
-async function logError(o: { deviceId: string; item: AssessmentItem; given: string; expected: string; subject: string; now: number }) {
-  const id = errId(o.deviceId, o.item.id);
-  const prev = await db().errorJournal.get(id);
+function errorOp(o: { deviceId: string; item: AssessmentItem; given: string; expected: string; subject: string; now: number }): BatchOp {
   const ex = o.item.ex;
   const subject = (o.item.lessonId && subjectOfLesson(o.item.lessonId)) || o.subject;
   const ref = o.item.lessonId ? lessonById(o.item.lessonId) : undefined;
   const explanation = ex.kind === "math" && ex.steps.length ? [...ex.steps, ex.explain].filter(Boolean).join("\n") : ex.explain;
-  if (prev && !prev.deletedAt) {
-    await patch("errorJournal", id, {
-      myAnswer: o.given.slice(0, 1000),
-      status: "open",
-      stage: 0,
-      nextReviewAt: o.now + 86_400_000,
-      occurrences: prev.occurrences + 1,
-      fixedAt: null,
-      reviewed: false,
-      date: dateKey(o.now),
-    });
-    return;
-  }
-  await put("errorJournal", {
-    id,
-    date: dateKey(o.now),
-    subject,
-    section: subject === "math" ? "math" : subject === "english" && ref?.lesson.tags?.includes("sat") ? "rw" : null,
-    topicId: null, // topicId ссылается на темы SAT (SATTopic); урок хранится в lessonId
-    topicName: ex.topic ?? ref?.lesson.title ?? null,
-    lessonId: o.item.lessonId,
-    exerciseId: o.item.id,
-    question: promptText(ex).slice(0, 4000),
-    myAnswer: o.given.slice(0, 1000) || null,
-    correctAnswer: o.expected.slice(0, 1000) || null,
-    reason: "unknown",
-    explanation: explanation?.slice(0, 4000) ?? null,
-    difficulty: ex.difficulty ?? null,
-    status: "open",
-    stage: 0,
-    nextReviewAt: o.now + 86_400_000,
-    occurrences: 1,
-    fixedAt: null,
-    reviewed: false,
-  });
+  return {
+    entity: "errorJournal",
+    id: errId(o.deviceId, o.item.id),
+    build: (raw) => {
+      const prev = raw as unknown as ErrorEntry | undefined;
+      if (prev) {
+        return {
+          ...prev,
+          myAnswer: o.given.slice(0, 1000),
+          status: "open",
+          stage: 0,
+          nextReviewAt: o.now + 86_400_000,
+          occurrences: prev.occurrences + 1,
+          fixedAt: null,
+          reviewed: false,
+          date: dateKey(o.now),
+        };
+      }
+      return {
+        date: dateKey(o.now),
+        subject,
+        section: subject === "math" ? "math" : subject === "english" && ref?.lesson.tags?.includes("sat") ? "rw" : null,
+        topicId: null, // topicId ссылается на темы SAT (SATTopic); урок хранится в lessonId
+        topicName: ex.topic ?? ref?.lesson.title ?? null,
+        lessonId: o.item.lessonId,
+        exerciseId: o.item.id,
+        question: promptText(ex).slice(0, 4000),
+        myAnswer: o.given.slice(0, 1000) || null,
+        correctAnswer: o.expected.slice(0, 1000) || null,
+        reason: "unknown",
+        explanation: explanation?.slice(0, 4000) ?? null,
+        difficulty: ex.difficulty ?? null,
+        status: "open",
+        stage: 0,
+        nextReviewAt: o.now + 86_400_000,
+        occurrences: 1,
+        fixedAt: null,
+        reviewed: false,
+      };
+    },
+  };
 }
 
 /* ---------- Журнал ошибок ---------- */

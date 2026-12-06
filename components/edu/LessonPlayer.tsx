@@ -144,7 +144,7 @@ export function LessonPlayer({ lessonRef }: { lessonRef: LessonRef }) {
         )
       )}
 
-      <div className="px-4 grid gap-3 mt-3">
+      <div className="px-4 grid grid-cols-1 gap-3 mt-3">
         <Section id="goal" lessonId={l.id}>
           <Rich as="p" text={l.goal} className="text-[15px]" />
           <div className="text-[12px] text-muted mt-2">≈ {l.minutes ?? 40} мин · навыки: {l.skills.join(", ")}</div>

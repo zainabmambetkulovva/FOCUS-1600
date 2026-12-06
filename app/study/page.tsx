@@ -38,7 +38,7 @@ export default function StudyHub() {
   return (
     <div>
       <PageHeader title="Обучение" subtitle="FOCUS 1600 · программа" />
-      <div className="px-4 grid gap-3 mt-3">
+      <div className="px-4 grid grid-cols-1 gap-3 mt-3">
         {SUBJECTS.map((s) => {
           const p = data ? subjectProgress(s.id, data.lp) : null;
           return (
