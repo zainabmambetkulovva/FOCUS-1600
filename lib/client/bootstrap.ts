@@ -20,7 +20,7 @@ async function doBootstrap() {
   const creds = await getCreds();
   if (!(await getMeta<boolean>("seeded"))) {
     let existedOnServer = false;
-    if (navigator.onLine) {
+    if (navigator.onLine && !navigator.webdriver) {
       try {
         const r = await register(creds);
         existedOnServer = !r.created;

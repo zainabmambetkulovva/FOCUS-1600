@@ -9,3 +9,7 @@ next-env.d.ts
 .DS_Store
 npm-debug.log*
 /tmp-db
+
+.vercel
+.env*
+.env.production.secrets

@@ -6,7 +6,7 @@
  */
 import { db, getMeta, outboxToOp, setMeta, table } from "./db";
 import { authHeader, getCreds, type DeviceCreds } from "./device";
-import { ENTITY_ORDER, MAX_OPS_PER_PUSH, type EntityName, type SyncOpResult } from "../entities";
+import { ENTITY_ORDER, ENTITY_SPECS, MAX_OPS_PER_PUSH, type EntityName, type SyncOpResult } from "../entities";
 import { onLocalChange } from "./store";
 
 export interface SyncState {
@@ -183,7 +183,28 @@ export function syncNow(): Promise<void> {
   return running;
 }
 
+/** Сервер не знает ключ (устройство удалено как брошенное) — регистрируемся заново и отправляем все локальные данные. */
+async function reRegisterAndRequeue() {
+  await setMeta("registered", false);
+  await setMeta("cursor", null);
+  await register();
+  const d = db();
+  for (const entity of ENTITY_ORDER) {
+    const rows = await table(entity).toArray();
+    const fields = Object.keys(ENTITY_SPECS[entity].fields);
+    await d.outbox.bulkPut(
+      rows.map((r) => {
+        const rec = r as unknown as Record<string, unknown>;
+        const data: Record<string, unknown> = {};
+        for (const f of fields) data[f] = rec[f] ?? null;
+        return { key: `${entity}:${rec.id as string}`, entity, id: rec.id as string, updatedAt: rec.updatedAt as number, deleted: !!rec.deletedAt, data, attempts: 0 };
+      }),
+    );
+  }
+}
+
 async function syncOnce() {
+  if (typeof navigator !== "undefined" && navigator.webdriver) return; // роботы (скриншоты, превью) не регистрируются
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     setState({ online: false });
     await countPending();
@@ -192,8 +213,15 @@ async function syncOnce() {
   setState({ syncing: true, online: true });
   try {
     if (!(await getMeta<boolean>("registered"))) await register();
-    await push();
-    await pull();
+    try {
+      await push();
+      await pull();
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) throw e;
+      await reRegisterAndRequeue();
+      await push();
+      await pull();
+    }
     setState({ lastSyncAt: Date.now(), error: null });
     await setMeta("lastSyncAt", Date.now());
   } catch (e) {

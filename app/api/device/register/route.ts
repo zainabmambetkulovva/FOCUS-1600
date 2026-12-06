@@ -25,7 +25,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, created: false }, { headers: noStore });
     }
     const max = Number(process.env.MAX_DEVICES || 5);
-    const count = await prisma.device.count();
+    let count = await prisma.device.count();
+    if (count >= max) {
+      await pruneAbandonedDevices();
+      count = await prisma.device.count();
+    }
     if (count >= max) {
       throw new HttpError(403, "Достигнут лимит устройств. Восстановите доступ по ключу восстановления или увеличьте MAX_DEVICES.");
     }
@@ -35,4 +39,29 @@ export async function POST(req: Request) {
   } catch (e) {
     return jsonError(e);
   }
+}
+
+/**
+ * Брошенные устройства: открыты один раз (например, роботом превью/скриншотов),
+ * активны < 10 минут, не заходили больше часа и не содержат пользовательских данных.
+ * Если такое устройство всё же вернётся, клиент перерегистрируется и заново отправит локальные данные.
+ */
+async function pruneAbandonedDevices() {
+  const hourAgo = new Date(Date.now() - 60 * 60_000);
+  const candidates = await prisma.device.findMany({
+    where: {
+      lastSeenAt: { lt: hourAgo },
+      pushSubscriptions: { none: {} },
+      taskCompletions: { none: {} },
+      studySessions: { none: {} },
+      satResults: { none: {} },
+      satErrors: { none: {} },
+      habitLogs: { none: {} },
+      vocabularyReviews: { none: {} },
+    },
+    select: { id: true, createdAt: true, lastSeenAt: true },
+    take: 100,
+  });
+  const ids = candidates.filter((d) => d.lastSeenAt.getTime() - d.createdAt.getTime() < 10 * 60_000).map((d) => d.id);
+  if (ids.length) await prisma.device.deleteMany({ where: { id: { in: ids } } });
 }
