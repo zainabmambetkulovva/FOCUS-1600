@@ -18,6 +18,7 @@ type Delegate = {
   findUnique: (args: any) => Promise<any>;
   findMany: (args: any) => Promise<any[]>;
   create: (args: any) => Promise<any>;
+  createMany: (args: any) => Promise<{ count: number }>;
   updateMany: (args: any) => Promise<{ count: number }>;
   deleteMany: (args: any) => Promise<{ count: number }>;
 };
@@ -178,15 +179,114 @@ export function parseOps(body: unknown): SyncOp[] {
   });
 }
 
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Ошибка");
+
+/**
+ * Пакетное применение: на каждую сущность — один запрос существующих записей,
+ * один запрос родителей и один createMany для новых записей. Обновления и удаления
+ * выполняются по одному (их обычно мало). При сбое пакетной вставки — откат к applyOp.
+ */
 export async function applyOps(deviceId: string, ops: SyncOp[]): Promise<SyncOpResult[]> {
-  const order = new Map(ENTITY_ORDER.map((e, i) => [e, i]));
-  const sorted = [...ops].sort((a, b) => order.get(a.entity)! - order.get(b.entity)!);
   const results: SyncOpResult[] = [];
-  for (const op of sorted) {
-    try {
-      results.push(await applyOp(deviceId, op));
-    } catch (e) {
-      results.push({ opId: op.opId, status: "rejected", error: e instanceof Error ? e.message : "Ошибка" });
+  for (const entity of ENTITY_ORDER) {
+    // Последняя операция по id побеждает внутри пакета.
+    const byId = new Map<string, SyncOp>();
+    for (const op of ops) {
+      if (op.entity !== entity) continue;
+      const prev = byId.get(op.id);
+      if (!prev || op.updatedAt >= prev.updatedAt) {
+        if (prev) results.push({ opId: prev.opId, status: "stale" });
+        byId.set(op.id, op);
+      } else {
+        results.push({ opId: op.opId, status: "stale" });
+      }
+    }
+    if (!byId.size) continue;
+    const group = [...byId.values()];
+    const delegate = delegateFor(entity);
+    const existingRows = await delegate.findMany({
+      where: { id: { in: group.map((o) => o.id) } },
+      select: { id: true, deviceId: true, clientUpdatedAt: true },
+    });
+    const existing = new Map(existingRows.map((r) => [r.id as string, r as { deviceId: string; clientUpdatedAt: Date }]));
+
+    // Валидация и проверка родителей одним запросом на ссылку.
+    const prepared: { op: SyncOp; data: Record<string, unknown> }[] = [];
+    const deletes: SyncOp[] = [];
+    for (const op of group) {
+      const ex = existing.get(op.id);
+      if (ex && ex.deviceId !== deviceId) {
+        results.push({ opId: op.opId, status: "rejected", error: "Запись принадлежит другому устройству" });
+        continue;
+      }
+      if (ex && ex.clientUpdatedAt.getTime() > op.updatedAt) {
+        results.push({ opId: op.opId, status: "stale" });
+        continue;
+      }
+      if (op.deleted) {
+        if (!ex) results.push({ opId: op.opId, status: "applied" });
+        else deletes.push(op);
+        continue;
+      }
+      try {
+        prepared.push({ op, data: validateOpData(entity, op.data, !!ex) });
+      } catch (e) {
+        results.push({ opId: op.opId, status: "rejected", error: errMsg(e) });
+      }
+    }
+    let valid = prepared;
+    for (const ref of PARENT_REFS[entity] ?? []) {
+      const ids = [...new Set(valid.map((p) => p.data[ref.field]).filter((v): v is string => typeof v === "string"))];
+      if (!ids.length) continue;
+      const parents = await delegateFor(ref.entity).findMany({ where: { id: { in: ids } }, select: { id: true, deviceId: true } });
+      const owner = new Map(parents.map((p) => [p.id as string, p.deviceId as string]));
+      valid = valid.filter((p) => {
+        const pid = p.data[ref.field];
+        if (pid === null || pid === undefined) return true;
+        const o = owner.get(pid as string);
+        if (o === deviceId) return true;
+        results.push({ opId: p.op.opId, status: "rejected", error: o ? "Чужая родительская запись" : `Родительская запись ${ref.entity} не найдена` });
+        return false;
+      });
+    }
+
+    for (const op of deletes) {
+      try {
+        const at = new Date(op.updatedAt);
+        await delegate.updateMany({ where: { id: op.id, deviceId }, data: { deletedAt: at, clientUpdatedAt: at } });
+        results.push({ opId: op.opId, status: "applied" });
+      } catch (e) {
+        results.push({ opId: op.opId, status: "rejected", error: errMsg(e) });
+      }
+    }
+
+    const creates = valid.filter((p) => !existing.has(p.op.id));
+    const updates = valid.filter((p) => existing.has(p.op.id));
+    for (const { op, data } of updates) {
+      try {
+        const at = new Date(op.updatedAt);
+        await delegate.updateMany({ where: { id: op.id, deviceId }, data: { ...data, clientUpdatedAt: at, deletedAt: null } });
+        results.push({ opId: op.opId, status: "applied" });
+      } catch (e) {
+        results.push({ opId: op.opId, status: "rejected", error: errMsg(e) });
+      }
+    }
+    if (creates.length) {
+      try {
+        await delegate.createMany({
+          data: creates.map(({ op, data }) => ({ ...data, id: op.id, deviceId, clientUpdatedAt: new Date(op.updatedAt) })),
+        });
+        for (const { op } of creates) results.push({ opId: op.opId, status: "applied" });
+      } catch {
+        // Гонка или нарушение уникальности — применяем по одной, чтобы точно определить результат.
+        for (const { op } of creates) {
+          try {
+            results.push(await applyOp(deviceId, op));
+          } catch (e) {
+            results.push({ opId: op.opId, status: "rejected", error: errMsg(e) });
+          }
+        }
+      }
     }
   }
   return results;

@@ -90,13 +90,16 @@ async function countPending() {
   return n;
 }
 
+const PUSH_BATCH = 100;
+
 async function push(): Promise<void> {
   const order = new Map(ENTITY_ORDER.map((e, i) => [e, i]));
   for (let round = 0; round < 50; round++) {
+    await countPending();
     const all = await db().outbox.toArray();
     if (!all.length) return;
     all.sort((a, b) => order.get(a.entity)! - order.get(b.entity)! || a.updatedAt - b.updatedAt);
-    const batch = all.slice(0, MAX_OPS_PER_PUSH);
+    const batch = all.slice(0, Math.min(PUSH_BATCH, MAX_OPS_PER_PUSH));
     const { results } = await api<{ results: SyncOpResult[] }>("/api/sync", {
       method: "POST",
       body: JSON.stringify({ ops: batch.map(outboxToOp) }),
