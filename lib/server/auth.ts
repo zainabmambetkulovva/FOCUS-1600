@@ -63,15 +63,28 @@ export function jsonError(e: unknown): NextResponse {
 }
 
 /** Проверка секрета планировщика: Authorization: Bearer <CRON_SECRET> или заголовок x-cron-secret. */
-export function verifyCronSecret(req: Request): boolean {
-  const expected = process.env.CRON_SECRET;
-  if (!expected || expected.length < 16) return false;
-  const auth = req.headers.get("authorization");
-  const provided = auth?.startsWith("Bearer ") ? auth.slice(7).trim() : req.headers.get("x-cron-secret")?.trim();
-  if (!provided) return false;
+/** Извлекает секрет из заголовка, прощая мелкие ошибки ввода (регистр, кавычки, пробелы, «Authorization:» в значении). */
+export function extractCronSecret(req: Request): string | null {
+  const raw = req.headers.get("authorization") ?? req.headers.get("x-cron-secret");
+  if (!raw) return null;
+  let v = raw.trim().replace(/^authorization\s*:\s*/i, "").replace(/^bearer\s+/i, "").trim();
+  v = v.replace(/^["'<]+|["'>]+$/g, "").trim();
+  return v || null;
+}
+
+/** "ok" | "missing" (заголовка нет) | "invalid" (секрет не совпал) */
+export function checkCronSecret(req: Request): "ok" | "missing" | "invalid" {
+  const expected = process.env.CRON_SECRET?.trim();
+  if (!expected || expected.length < 16) return "invalid";
+  const provided = extractCronSecret(req);
+  if (!provided) return "missing";
   const a = createHash("sha256").update(provided).digest();
   const b = createHash("sha256").update(expected).digest();
-  return timingSafeEqual(a, b);
+  return timingSafeEqual(a, b) ? "ok" : "invalid";
+}
+
+export function verifyCronSecret(req: Request): boolean {
+  return checkCronSecret(req) === "ok";
 }
 
 export const noStore = { "Cache-Control": "no-store" };

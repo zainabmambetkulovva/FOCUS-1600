@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { jsonError, noStore, verifyCronSecret } from "@/lib/server/auth";
+import { checkCronSecret, jsonError, noStore } from "@/lib/server/auth";
 import { runNotificationTick } from "@/lib/server/notify";
 
 export const runtime = "nodejs";
@@ -12,8 +12,14 @@ export const maxDuration = 30;
  */
 async function handle(req: Request) {
   try {
-    if (!verifyCronSecret(req)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStore });
+    const auth = checkCronSecret(req);
+    if (auth !== "ok") {
+      console.warn(`cron/notify отклонён: ${auth}`);
+      const error =
+        auth === "missing"
+          ? "Unauthorized: нет заголовка Authorization (Расширенное → Заголовки)"
+          : "Unauthorized: секрет не совпадает с CRON_SECRET";
+      return NextResponse.json({ error }, { status: 401, headers: noStore });
     }
     const summary = await runNotificationTick();
     return NextResponse.json({ ok: true, at: new Date().toISOString(), ...summary }, { headers: noStore });
