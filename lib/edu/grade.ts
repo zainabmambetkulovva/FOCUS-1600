@@ -7,6 +7,7 @@ import { checkMathAnswer } from "./mathcheck";
 export function normText(s: string): string {
   return s
     .toLowerCase()
+    .replace(/\u0307/g, "")
     .replace(/[’‘`´]/g, "'")
     .replace(/[“”«»"]/g, "")
     .replace(/\b(i)'m\b/g, "$1 am")
