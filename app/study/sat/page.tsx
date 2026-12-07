@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarDays, Check, ChevronLeft, ExternalLink, Flag, Plus, Target, Trash2 } from "lucide-react";
-import { Button, Card, Empty, Field, Pill, ProgressRing, Segmented, SectionTitle, Sheet, cn, useToast } from "@/components/ui";
+import { Button, Card, Field, Pill, ProgressRing, Segmented, SectionTitle, Sheet, cn, useToast } from "@/components/ui";
 import { db } from "@/lib/client/db";
 import { live, patch, put, remove } from "@/lib/client/store";
 import { logManualSession, updateSettings } from "@/lib/client/actions";
@@ -12,7 +12,8 @@ import { useNow, useSettings } from "@/lib/client/hooks";
 import { bestSat, latestSat, sessionMinutes } from "@/lib/metrics";
 import { SAT_LINKS, SAT_MILESTONES } from "@/lib/defaults";
 import { dateKey, diffDays, formatDateLong, formatDateShort, formatMinutesHuman } from "@/lib/time";
-import type { SATError, SATResult, SATTopic } from "@/lib/types";
+import type { SATResult, SATTopic } from "@/lib/types";
+import { ErrorJournal } from "@/components/edu/ErrorJournal";
 
 type Tab = "overview" | "topics" | "errors" | "history";
 
@@ -56,7 +57,7 @@ function useSatData() {
     const [results, topics, errors, sessions] = await Promise.all([
       db().satResult.toArray(),
       db().satTopic.toArray(),
-      db().satError.toArray(),
+      db().errorJournal.toArray(),
       db().studySession.toArray(),
     ]);
     return {
@@ -122,6 +123,8 @@ function Overview() {
           <Plus size={18} /> Тренировка
         </Button>
       </div>
+
+      <SatPracticeSets />
 
       <Card className="mt-3 p-4 flex items-center gap-3" onClick={() => setDateOpen(true)}>
         <div className="h-10 w-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
@@ -477,158 +480,14 @@ function Topics() {
   );
 }
 
-const REASONS: Record<string, string> = {
-  concept: "Не знаю тему",
-  careless: "Невнимательность",
-  time: "Не хватило времени",
-  misread: "Неверно прочитал(а)",
-  vocabulary: "Незнакомые слова",
-  other: "Другое",
-};
-
 function Errors() {
-  const data = useSatData();
-  const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<"open" | "all">("open");
-  if (!data) return null;
-  const list = data.errors.filter((e) => filter === "all" || !e.reviewed);
-  const reasonCounts = Object.entries(
-    data.errors.reduce<Record<string, number>>((a, e) => ((a[e.reason] = (a[e.reason] ?? 0) + 1), a), {}),
-  ).sort((a, b) => b[1] - a[1]);
   return (
     <>
-      <div className="flex gap-2 mt-4">
-        <Segmented value={filter} onChange={setFilter} className="flex-1" options={[{ value: "open", label: "Не разобраны" }, { value: "all", label: "Все" }]} />
-        <Button variant="primary" onClick={() => setOpen(true)} ariaLabel="Добавить ошибку">
-          <Plus size={18} />
-        </Button>
-      </div>
-      {reasonCounts.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {reasonCounts.map(([r, n]) => (
-            <Pill key={r} color="#F472B6">
-              {REASONS[r] ?? r}: {n}
-            </Pill>
-          ))}
-        </div>
-      )}
-      {list.length === 0 ? (
-        <Empty title="Журнал ошибок пуст" text="Записывайте каждую ошибку из практики: причину, правильный ответ и объяснение." />
-      ) : (
-        <div className="grid gap-3 mt-3">
-          {list.map((e) => (
-            <ErrorCard key={e.id} e={e} topic={data.topics.find((t) => t.id === e.topicId)} />
-          ))}
-        </div>
-      )}
-      <ErrorSheet open={open} onClose={() => setOpen(false)} topics={data.topics} />
+      <ErrorJournal only={(e) => e.section === "math" || e.section === "rw" || e.subject === "math"} />
+      <Link href="/study/errors" className="block text-center text-[13px] text-accent font-semibold mt-4">
+        Журнал ошибок всех предметов →
+      </Link>
     </>
-  );
-}
-
-function ErrorCard({ e, topic }: { e: SATError; topic?: SATTopic }) {
-  return (
-    <Card className={cn("p-4", e.reviewed && "opacity-60")}>
-      <div className="flex items-center gap-2 text-[12px] text-muted">
-        <span>{formatDateShort(e.date)}</span>·<span>{e.section === "math" ? "Math" : "R&W"}</span>
-        {topic && <span className="truncate">· {topic.name}</span>}
-      </div>
-      <div className="text-[15px] mt-1.5 whitespace-pre-wrap">{e.question}</div>
-      <div className="grid grid-cols-2 gap-2 mt-2 text-[13px]">
-        {e.myAnswer && <div className="text-danger">Мой: {e.myAnswer}</div>}
-        {e.correctAnswer && <div className="text-success">Верно: {e.correctAnswer}</div>}
-      </div>
-      {e.explanation && <div className="text-[13px] text-muted mt-2 whitespace-pre-wrap">{e.explanation}</div>}
-      <div className="flex items-center gap-2 mt-3">
-        <Pill color="#F472B6">{REASONS[e.reason] ?? e.reason}</Pill>
-        <button onClick={() => patch("satError", e.id, { reviewed: !e.reviewed })} className="ml-auto text-[13px] font-semibold text-accent">
-          {e.reviewed ? "Вернуть" : "Разобрано ✓"}
-        </button>
-        <button onClick={() => remove("satError", [e.id])} aria-label="Удалить" className="text-faint">
-          <Trash2 size={16} />
-        </button>
-      </div>
-    </Card>
-  );
-}
-
-function ErrorSheet({ open, onClose, topics }: { open: boolean; onClose: () => void; topics: SATTopic[] }) {
-  const [section, setSection] = useState<"math" | "rw">("math");
-  const [topicId, setTopicId] = useState("");
-  const [question, setQuestion] = useState("");
-  const [mine, setMine] = useState("");
-  const [right, setRight] = useState("");
-  const [reason, setReason] = useState("concept");
-  const [expl, setExpl] = useState("");
-  const toast = useToast();
-  return (
-    <Sheet open={open} onClose={onClose} title="Новая ошибка" full>
-      <Segmented value={section} onChange={setSection} className="mb-4" options={[{ value: "math", label: "Math" }, { value: "rw", label: "R&W" }]} />
-      <Field label="Тема">
-        <select className="field" value={topicId} onChange={(e) => setTopicId(e.target.value)}>
-          <option value="">—</option>
-          {topics
-            .filter((t) => t.section === section)
-            .map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-        </select>
-      </Field>
-      <Field label="Задание (кратко)">
-        <textarea className="field min-h-[90px]" value={question} onChange={(e) => setQuestion(e.target.value)} />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Мой ответ">
-          <input className="field" value={mine} onChange={(e) => setMine(e.target.value)} />
-        </Field>
-        <Field label="Правильный">
-          <input className="field" value={right} onChange={(e) => setRight(e.target.value)} />
-        </Field>
-      </div>
-      <Field label="Причина">
-        <select className="field" value={reason} onChange={(e) => setReason(e.target.value)}>
-          {Object.entries(REASONS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Объяснение / правило">
-        <textarea className="field min-h-[80px]" value={expl} onChange={(e) => setExpl(e.target.value)} />
-      </Field>
-      <Button
-        variant="primary"
-        size="lg"
-        className="w-full"
-        onClick={async () => {
-          if (!question.trim()) {
-            toast({ text: "Опишите задание", kind: "error" });
-            return;
-          }
-          await put("satError", {
-            date: dateKey(Date.now()),
-            section,
-            topicId: topicId || null,
-            question: question.trim(),
-            myAnswer: mine || null,
-            correctAnswer: right || null,
-            reason,
-            explanation: expl || null,
-            reviewed: false,
-          });
-          setQuestion("");
-          setMine("");
-          setRight("");
-          setExpl("");
-          onClose();
-        }}
-      >
-        Сохранить
-      </Button>
-    </Sheet>
   );
 }
 
@@ -680,6 +539,36 @@ function History() {
           ))}
         </Card>
       )}
+    </>
+  );
+}
+
+/** Внутренние тренировочные наборы в стиле SAT (оригинальные задания приложения, не College Board). */
+function SatPracticeSets() {
+  const attempts = useLiveQuery(async () => live(await db().assessmentAttempt.where("assessmentId").anyOf("math-sat-practice", "en-sat-rw").toArray()), []);
+  const sets = [
+    { id: "math-sat-practice", title: "SAT Math", note: "Все 4 домена, Desmos разрешён" },
+    { id: "en-sat-rw", title: "SAT Reading & Writing", note: "Короткие тексты, грамматика, лексика" },
+  ];
+  return (
+    <>
+      <SectionTitle>Тренировочные наборы в приложении</SectionTitle>
+      <div className="grid grid-cols-2 gap-3">
+        {sets.map((st) => {
+          const mine = (attempts ?? []).filter((a) => a.assessmentId === st.id).sort((a, b) => b.finishedAt - a.finishedAt);
+          return (
+            <Link key={st.id} href={`/study/exam?id=${st.id}`}>
+              <Card className="p-4 h-full">
+                <Target size={20} className="text-accent" />
+                <div className="font-bold mt-2">{st.title}</div>
+                <div className="text-[12px] text-muted">{st.note}</div>
+                <div className="text-[12px] mt-2 font-semibold">{mine.length ? `Последний: ${mine[0].scorePct}% · попыток ${mine.length}` : "Ещё не решали"}</div>
+              </Card>
+            </Link>
+          );
+        })}
+      </div>
+      <p className="text-[12px] text-faint mt-2 px-1">Процент верных ответов в наборе — не балл SAT. Балл 200–800 даёт только официальный практический тест (Bluebook).</p>
     </>
   );
 }

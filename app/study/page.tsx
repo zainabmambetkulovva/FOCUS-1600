@@ -1,87 +1,120 @@
 "use client";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
-import { BookOpenText, ChevronRight, Code2, Languages, Timer } from "lucide-react";
-import { Card, PageHeader, ProgressRing } from "@/components/ui";
+import { BookOpenText, Calculator, ChevronRight, ClipboardList, Code2, FileBarChart2, Languages, MessagesSquare, Settings2, Target, Timer, TriangleAlert } from "lucide-react";
+import { Card, PageHeader, ProgressRing, SectionTitle } from "@/components/ui";
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
 import { bestSat, cppPlanPercent } from "@/lib/metrics";
 import { useNow } from "@/lib/client/hooks";
+import { SUBJECTS } from "@/lib/edu/catalog";
+import { subjectProgress } from "@/lib/edu/progress";
 
 export default function StudyHub() {
   const now = useNow(60_000);
   const data = useLiveQuery(async () => {
-    const [sat, cppP, cppT, words] = await Promise.all([
-      db().satResult.toArray(),
-      db().cppProgress.toArray(),
-      db().cppTopic.count(),
-      db().vocabularyWord.toArray(),
+    const d = db();
+    const [sat, cppP, cppT, words, lp, errors] = await Promise.all([
+      d.satResult.toArray(),
+      d.cppProgress.toArray(),
+      d.cppTopic.count(),
+      d.vocabularyWord.toArray(),
+      d.lessonProgress.toArray(),
+      d.errorJournal.toArray(),
     ]);
     const lw = live(words);
+    const t = now ?? 0;
     return {
       best: bestSat(live(sat)),
       cpp: cppPlanPercent(live(cppP), cppT),
-      due: now ? lw.filter((w) => w.dueAt <= now).length : 0,
+      due: lw.filter((w) => w.dueAt <= t).length,
       words: lw.length,
       learned: lw.filter((w) => w.learnedAt).length,
+      lp: live(lp),
+      errorsDue: live(errors).filter((e) => e.status !== "fixed" && (e.nextReviewAt ?? 0) <= t).length,
     };
   }, [now]);
 
   return (
     <div>
-      <PageHeader title="Обучение" subtitle="SAT 1600 · Senior C++" />
-      <div className="px-4 grid gap-3 mt-3">
-        <Link href="/study/sat">
-          <Card className="p-5 flex items-center gap-4 relative overflow-hidden">
-            <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#8B5CF6] blur-3xl opacity-25" />
-            <ProgressRing value={data?.best ? data.best.total / 1600 : 0} size={88} stroke={8}>
-              <div className="text-[18px] font-bold tabular">{data?.best ? data.best.total : "—"}</div>
-            </ProgressRing>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 text-accent text-[13px] font-semibold">
-                <BookOpenText size={15} /> SAT
-              </div>
-              <div className="text-[20px] font-bold">Цель 1600/1600</div>
-              <div className="text-[13px] text-muted">{data?.best ? `Лучший результат: ${data.best.total}` : "Начальный балл не определён"}</div>
-            </div>
-            <ChevronRight className="text-muted" size={18} />
-          </Card>
-        </Link>
-        <Link href="/study/cpp">
-          <Card className="p-5 flex items-center gap-4 relative overflow-hidden">
-            <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#6366F1] blur-3xl opacity-25" />
-            <ProgressRing value={(data?.cpp ?? 0) / 100} size={88} stroke={8} gradient={["#818CF8", "#4F46E5"]}>
-              <div className="text-[18px] font-bold tabular">{data?.cpp ?? 0}%</div>
-            </ProgressRing>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 text-[#818CF8] text-[13px] font-semibold">
-                <Code2 size={15} /> C++
-              </div>
-              <div className="text-[20px] font-bold">Senior C++ Developer</div>
-              <div className="text-[13px] text-muted">Дорожная карта из 24 тем</div>
-            </div>
-            <ChevronRight className="text-muted" size={18} />
-          </Card>
-        </Link>
+      <PageHeader title="Обучение" subtitle="FOCUS 1600 · программа" />
+      <div className="px-4 grid grid-cols-1 gap-3 mt-3">
+        {SUBJECTS.map((s) => {
+          const p = data ? subjectProgress(s.id, data.lp) : null;
+          return (
+            <Link key={s.id} href={`/study/${s.id}`}>
+              <Card className="p-4 flex items-center gap-4 relative overflow-hidden">
+                <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl opacity-25" style={{ background: s.color }} />
+                <ProgressRing value={p ? p.pct / 100 : 0} size={72} stroke={7} gradient={s.gradient}>
+                  <div className="text-[22px] leading-none">{s.icon}</div>
+                </ProgressRing>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[13px] font-semibold" style={{ color: s.color }}>
+                    {s.titleRu} · {s.startLevel} → {s.targetLevel}
+                  </div>
+                  <div className="text-[17px] font-bold truncate">{p?.current ? p.current.lesson.title : p && p.total ? "Все опубликованные уроки пройдены" : "—"}</div>
+                  <div className="text-[12px] text-muted">
+                    {p ? `${p.passed}/${p.total} уроков · ${p.pct}%` : ""}
+                    {p?.week ? ` · неделя ${p.week}` : ""}
+                  </div>
+                </div>
+                <ChevronRight className="text-muted" size={18} />
+              </Card>
+            </Link>
+          );
+        })}
+
         <div className="grid grid-cols-2 gap-3">
-          <Link href="/study/vocab">
+          <Link href="/study/sat">
             <Card className="p-4 h-full">
-              <Languages className="text-[#22D3EE]" size={22} />
-              <div className="font-bold mt-2">Словарь</div>
-              <div className="text-[13px] text-muted">
-                {data?.due ?? 0} к повторению · {data?.learned ?? 0}/{data?.words ?? 0} выучено
-              </div>
+              <BookOpenText className="text-[#8B5CF6]" size={22} />
+              <div className="font-bold mt-2">SAT 1600</div>
+              <div className="text-[12px] text-muted">{data?.best ? `Лучший: ${data.best.total}` : "Начальный балл не определён"}</div>
             </Card>
           </Link>
-          <Link href="/focus">
+          <Link href="/study/cpp">
             <Card className="p-4 h-full">
-              <Timer className="text-[#F472B6]" size={22} />
-              <div className="font-bold mt-2">Focus Mode</div>
-              <div className="text-[13px] text-muted">Полноэкранный таймер концентрации</div>
+              <Code2 className="text-[#818CF8]" size={22} />
+              <div className="font-bold mt-2">C++</div>
+              <div className="text-[12px] text-muted">План: {data?.cpp ?? 0}% · тема cin</div>
             </Card>
           </Link>
         </div>
+
+        <SectionTitle>Инструменты</SectionTitle>
+        <div className="grid grid-cols-2 gap-3 -mt-1">
+          <Tool href="/study/vocab" icon={<Languages size={22} className="text-[#22D3EE]" />} title="Словарь" text={`${data?.due ?? 0} к повторению · ${data?.learned ?? 0}/${data?.words ?? 0} выучено`} />
+          <Tool href="/study/errors" icon={<TriangleAlert size={22} className="text-[#F87171]" />} title="Журнал ошибок" text={data?.errorsDue ? `${data.errorsDue} к повторению` : "На сегодня всё"} />
+          <Tool href="/study/talk" icon={<MessagesSquare size={22} className="text-[#34D399]" />} title="Разговор" text="Диалоги, голос, ChatGPT" />
+          <Tool href="/study/math-tools" icon={<Calculator size={22} className="text-[#6366F1]" />} title="Математика" text="Формулы, графики, Desmos" />
+          <Tool href="/study/exams" icon={<ClipboardList size={22} className="text-[#F59E0B]" />} title="Тесты" text="Диагностика, контрольные, история" />
+          <Tool href="/study/report" icon={<FileBarChart2 size={22} className="text-[#10B981]" />} title="Отчёт недели" text="PDF · JSON · CSV" />
+          <Tool href="/focus" icon={<Timer size={22} className="text-[#F472B6]" />} title="Focus Mode" text="Таймер концентрации" />
+          <Tool href="/study/settings" icon={<Settings2 size={22} className="text-muted" />} title="Настройки обучения" text="Язык объяснений, голос" />
+        </div>
+        <Link href="/study/skills">
+          <Card className="p-4 flex items-center gap-3">
+            <Target size={20} className="text-accent" />
+            <div className="flex-1">
+              <div className="font-semibold">Навыки по предметам</div>
+              <div className="text-[12px] text-muted">Только по проверенным заданиям; без данных — «Не проверено»</div>
+            </div>
+            <ChevronRight className="text-muted" size={18} />
+          </Card>
+        </Link>
       </div>
     </div>
+  );
+}
+
+function Tool({ href, icon, title, text }: { href: string; icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <Link href={href}>
+      <Card className="p-4 h-full">
+        {icon}
+        <div className="font-bold mt-2">{title}</div>
+        <div className="text-[12px] text-muted">{text}</div>
+      </Card>
+    </Link>
   );
 }

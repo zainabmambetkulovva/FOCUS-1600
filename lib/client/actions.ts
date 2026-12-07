@@ -3,12 +3,12 @@
 import { db } from "./db";
 import { getCreds, uuid } from "./device";
 import { atomically, live, patch, put, putMany, remove } from "./store";
-import { completionIdFor, habitLogIdFor, planIdFor, resolveTemplateId, taskIdFor } from "../schedule";
+import { adaptItemForDate, completionIdFor, habitLogIdFor, planIdFor, resolveTemplateId, taskIdFor } from "../schedule";
 import { addDays, dateKey, MIN_MS, spanMinutes } from "../time";
 import { settingsIdFor } from "./seed";
 import { studySubjectFor } from "../defaults";
 import type { CompletionStatus, DailyPlan, DailyTask, DayType, Settings, StudySession, VocabularyWord } from "../types";
-import { sm2 } from "../srs";
+import { reviewSrs } from "../edu/srs";
 
 export async function getSettings(): Promise<Settings | undefined> {
   const { deviceId } = await getCreds();
@@ -22,8 +22,9 @@ export async function updateSettings(changes: Partial<Settings>) {
 
 /* ---------- План дня ---------- */
 
-async function templateItems(templateId: string) {
-  return live(await db().scheduleItem.where("templateId").equals(templateId).toArray());
+async function templateItems(templateId: string, date?: string) {
+  const items = live(await db().scheduleItem.where("templateId").equals(templateId).toArray());
+  return date ? items.map((it) => adaptItemForDate(it, date)) : items;
 }
 
 /**
@@ -41,7 +42,7 @@ export async function ensureDayPlan(date: string): Promise<DailyPlan | null> {
   const templateId = resolveTemplateId(date, existing && !existing.deletedAt ? existing : undefined, settings?.weekdayModes, templates);
   const tpl = templates.find((t) => t.id === templateId);
   if (!tpl) return null;
-  const items = await templateItems(tpl.id);
+  const items = await templateItems(tpl.id, date);
 
   let plan: DailyPlan | null = null;
   await atomically(["dailyPlan", "dailyTask"], async () => {
@@ -139,7 +140,7 @@ export async function changeDayMode(date: string, templateId: string) {
     await ensureDayPlan(date);
     return;
   }
-  const items = await templateItems(templateId);
+  const items = await templateItems(templateId, date);
   await atomically(["dailyPlan", "dailyTask", "taskCompletion"], async () => {
     const tasks = live(await db().dailyTask.where("planId").equals(planId).toArray());
     const completions = await db().taskCompletion.where("date").equals(date).toArray();
@@ -414,14 +415,15 @@ export async function setHabit(habitId: string, date: string, status: "done" | "
 
 /* ---------- Словарь ---------- */
 
-export async function reviewWord(word: VocabularyWord, grade: number) {
+export async function reviewWord(word: VocabularyWord, grade: number, mode: string | null = null) {
   const now = Date.now();
-  const next = sm2(word, grade, now);
+  const next = reviewSrs(word, grade, now);
   await atomically(["vocabularyWord", "vocabularyReview"], async () => {
-    await patch("vocabularyWord", word.id, next);
+    await patch("vocabularyWord", word.id, { ...next, lastReviewedAt: now });
     await put("vocabularyReview", {
       wordId: word.id,
       grade,
+      mode,
       reviewedAt: now,
       date: dateKey(now),
       intervalAfter: next.intervalDays,

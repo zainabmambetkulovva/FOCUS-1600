@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Check, CornerUpRight, Play, RotateCcw, SkipForward, Trash2 } from "lucide-react";
+import { BookOpen, Check, CornerUpRight, Play, RotateCcw, SkipForward, Trash2 } from "lucide-react";
+import { urlFor } from "@/lib/notify-plan";
 import { Button, Field, Sheet, Toggle, useToast } from "./ui";
 import { categoryColor } from "./Timeline";
 import { CATEGORIES, CATEGORY_META, isStudyCategory } from "@/lib/defaults";
@@ -71,6 +72,11 @@ export function TaskSheet({
                   }
                 >
                   <Play size={18} /> Начать занятие (таймер)
+                </Button>
+              )}
+              {urlFor(task.category) !== "/" && (
+                <Button onClick={() => router.push(urlFor(task.category))}>
+                  <BookOpen size={18} /> Открыть программу
                 </Button>
               )}
               <div className="grid grid-cols-2 gap-2.5">

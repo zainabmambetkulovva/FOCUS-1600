@@ -69,6 +69,7 @@ export interface StudySession extends BaseRecord {
   mode: "focus" | "task" | "manual";
   taskId: string | null;
   topicId: string | null;
+  lessonId?: string | null;
   status: SessionStatus;
   startedAt: number;
   endedAt: number | null;
@@ -101,23 +102,50 @@ export interface SATTopic extends BaseRecord {
   sortOrder: number;
 }
 
-export interface SATError extends BaseRecord {
+export type ErrorStatus = "open" | "reviewing" | "fixed";
+
+/** Запись единого журнала ошибок (SAT-ошибки: section = math | rw). */
+export interface ErrorEntry extends BaseRecord {
   date: string;
-  section: "math" | "rw";
+  subject: string;
+  section: "math" | "rw" | null;
   topicId: string | null;
+  topicName: string | null;
+  lessonId: string | null;
+  exerciseId: string | null;
   question: string;
   myAnswer: string | null;
   correctAnswer: string | null;
   reason: string;
   explanation: string | null;
+  difficulty: string | null;
+  status: ErrorStatus;
+  stage: number;
+  nextReviewAt: number | null;
+  occurrences: number;
+  fixedAt: number | null;
   reviewed: boolean;
 }
 
+/** @deprecated оставлено для совместимости импорта — используйте ErrorEntry. */
+export type SATError = ErrorEntry;
+
+export type WordLang = "en" | "tr" | "zh" | "math";
+
 export interface VocabularyWord extends BaseRecord {
+  language: WordLang;
+  category: string;
   word: string;
   definition: string;
   translation: string | null;
+  translationKy: string | null;
+  pinyin: string | null;
   example: string | null;
+  exampleTranslation: string | null;
+  favorite: boolean;
+  source: "starter" | "lesson" | "manual";
+  lessonId: string | null;
+  lastReviewedAt: number | null;
   ease: number;
   intervalDays: number;
   reps: number;
@@ -129,6 +157,7 @@ export interface VocabularyWord extends BaseRecord {
 export interface VocabularyReview extends BaseRecord {
   wordId: string;
   grade: number;
+  mode: string | null;
   reviewedAt: number;
   date: string;
   intervalAfter: number;
@@ -184,6 +213,90 @@ export interface Settings extends BaseRecord {
   weekdayModes: Record<string, string>;
 }
 
+export interface LessonProgress extends BaseRecord {
+  lessonId: string;
+  subject: string;
+  status: "not_started" | "learning" | "passed";
+  method: "lesson" | "test_out" | "diagnostic" | null;
+  sections: string[];
+  bestScore: number | null;
+  lastScore: number | null;
+  attempts: number;
+  passedAt: number | null;
+  timeSpentSec: number;
+  lastActivityDate: string | null;
+  homeworkDone: boolean;
+  notes: string | null;
+}
+
+export interface AnswerRecord {
+  /** id задания */
+  e: string;
+  /** ответ пользователя (строкой) */
+  a: string;
+  /** верно / неверно / null — открытый ответ без автопроверки */
+  c: boolean | null;
+}
+
+export interface AssessmentAttempt extends BaseRecord {
+  assessmentId: string;
+  subject: string;
+  kind: string;
+  lessonId: string | null;
+  date: string;
+  startedAt: number;
+  finishedAt: number;
+  durationSec: number;
+  total: number;
+  correct: number;
+  scorePct: number;
+  passed: boolean;
+  answers: AnswerRecord[];
+}
+
+export interface ExerciseAttempt extends BaseRecord {
+  attemptId: string | null;
+  exerciseId: string;
+  lessonId: string | null;
+  subject: string;
+  skill: string | null;
+  kind: string;
+  context: "quiz" | "practice" | "review" | "bank" | "assessment";
+  answer: string;
+  correct: boolean;
+  date: string;
+  at: number;
+  durationSec: number | null;
+}
+
+export interface SkillProgress extends BaseRecord {
+  subject: string;
+  skill: string;
+  correct: number;
+  total: number;
+  recent: boolean[];
+  lastAssessedAt: number | null;
+}
+
+export interface WeeklyReport extends BaseRecord {
+  weekStart: string;
+  weekEnd: string;
+  generatedAt: number;
+  finalized: boolean;
+  data: unknown;
+}
+
+export interface LearningSettings extends BaseRecord {
+  explainLang: "ru" | "ky";
+  ttsRate: number;
+  showPinyin: boolean;
+  dailyNewWords: number;
+  /** { english: true, turkish: true, chinese: true, math: true, cpp: true, vocab: true, report: true } */
+  subjectNotify: Record<string, boolean>;
+  /** Уровни, определённые диагностикой: { english: "B1", math: "..." } */
+  levels: Record<string, string>;
+}
+
 export interface EntityTypes {
   scheduleTemplate: ScheduleTemplate;
   scheduleItem: ScheduleItem;
@@ -193,12 +306,18 @@ export interface EntityTypes {
   studySession: StudySession;
   satResult: SATResult;
   satTopic: SATTopic;
-  satError: SATError;
+  errorJournal: ErrorEntry;
   vocabularyWord: VocabularyWord;
   vocabularyReview: VocabularyReview;
   cppTopic: CppTopic;
   cppProgress: CppProgress;
   habit: Habit;
   habitLog: HabitLog;
+  lessonProgress: LessonProgress;
+  assessmentAttempt: AssessmentAttempt;
+  exerciseAttempt: ExerciseAttempt;
+  skillProgress: SkillProgress;
+  weeklyReport: WeeklyReport;
+  learningSettings: LearningSettings;
   settings: Settings;
 }

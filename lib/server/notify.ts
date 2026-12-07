@@ -2,9 +2,12 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { isPushConfigured, sendToDevice } from "./push";
-import { dateKey } from "../time";
+import { atMinute, dateKey, weekdayOf, weekStart } from "../time";
 import { effectiveTasks, neighbourDates, resolveTemplateId } from "../schedule";
-import { focusEndNotifications, planNotifications, type NotifyDay } from "../notify-plan";
+import { focusEndNotifications, learningDigestNotifications, planNotifications, type NotifyDay } from "../notify-plan";
+
+/** Время ежедневной учебной сводки (Asia/Bishkek). */
+export const DIGEST_MINUTE = 18 * 60;
 
 export const HEARTBEAT_ID = "cron";
 
@@ -21,7 +24,7 @@ export async function runNotificationTick(now = Date.now()) {
 
   const devices = await prisma.device.findMany({
     where: { pushSubscriptions: { some: {} } },
-    select: { id: true, settings: true },
+    select: { id: true, settings: true, learningSettings: { select: { subjectNotify: true, deletedAt: true } } },
   });
 
   const { yesterday, today, tomorrow } = neighbourDates(dateKey(now));
@@ -36,6 +39,7 @@ export async function runNotificationTick(now = Date.now()) {
         notifyLeadMinutes: s?.notifyLeadMinutes ?? 5,
         notifyAtStart: s?.notifyAtStart ?? true,
         soundEnabled: s?.soundEnabled ?? true,
+        subjectNotify: (device.learningSettings && !device.learningSettings.deletedAt ? device.learningSettings.subjectNotify : {}) as Record<string, boolean>,
       };
       if (!settings.notificationsEnabled) continue;
       const weekdayModes = (s?.weekdayModes ?? {}) as Record<string, string>;
@@ -74,6 +78,15 @@ export async function runNotificationTick(now = Date.now()) {
           settings,
         ),
       ];
+      const digestAt = atMinute(today, DIGEST_MINUTE);
+      if (digestAt <= now && digestAt > now - 10 * 60_000) {
+        const [wordsDue, errorsDue, report] = await Promise.all([
+          prisma.vocabularyWord.count({ where: { deviceId: device.id, deletedAt: null, dueAt: { lte: new Date(now) } } }),
+          prisma.errorJournal.count({ where: { deviceId: device.id, deletedAt: null, status: { not: "fixed" }, nextReviewAt: { lte: new Date(now) } } }),
+          prisma.weeklyReport.findFirst({ where: { deviceId: device.id, deletedAt: null, weekStart: weekStart(today) }, select: { id: true } }),
+        ]);
+        planned.push(...learningDigestNotifications(now, { date: today, at: digestAt, weekday: weekdayOf(today), wordsDue, errorsDue, reportSaved: !!report }, settings));
+      }
       summary.planned += planned.length;
 
       for (const n of planned) {

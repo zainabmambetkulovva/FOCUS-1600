@@ -27,7 +27,13 @@ export class FocusDB extends Dexie {
   studySession!: Table<EntityTypes["studySession"], string>;
   satResult!: Table<EntityTypes["satResult"], string>;
   satTopic!: Table<EntityTypes["satTopic"], string>;
-  satError!: Table<EntityTypes["satError"], string>;
+  errorJournal!: Table<EntityTypes["errorJournal"], string>;
+  lessonProgress!: Table<EntityTypes["lessonProgress"], string>;
+  assessmentAttempt!: Table<EntityTypes["assessmentAttempt"], string>;
+  exerciseAttempt!: Table<EntityTypes["exerciseAttempt"], string>;
+  skillProgress!: Table<EntityTypes["skillProgress"], string>;
+  weeklyReport!: Table<EntityTypes["weeklyReport"], string>;
+  learningSettings!: Table<EntityTypes["learningSettings"], string>;
   vocabularyWord!: Table<EntityTypes["vocabularyWord"], string>;
   vocabularyReview!: Table<EntityTypes["vocabularyReview"], string>;
   cppTopic!: Table<EntityTypes["cppTopic"], string>;
@@ -60,7 +66,63 @@ export class FocusDB extends Dexie {
       outbox: "key, entity",
       meta: "key",
     });
+    // v2 — образовательная платформа. satError → errorJournal (единый журнал ошибок), новые поля словаря.
+    this.version(2)
+      .stores({
+        satError: null,
+        errorJournal: "id, date, subject, status, nextReviewAt, exerciseId",
+        vocabularyWord: "id, dueAt, word, language",
+        lessonProgress: "id, lessonId, subject",
+        assessmentAttempt: "id, assessmentId, subject, date",
+        exerciseAttempt: "id, attemptId, subject, date, exerciseId",
+        skillProgress: "id, subject",
+        weeklyReport: "id, weekStart",
+        learningSettings: "id",
+      })
+      .upgrade(async (tx) => {
+        const old = (await tx.table("satError").toArray()) as Record<string, unknown>[];
+        const mapped = old.map((e) => upgradeSatError(e));
+        if (mapped.length) await tx.table("errorJournal").bulkPut(mapped);
+        await tx.table("vocabularyWord").toCollection().modify((w: Record<string, unknown>) => {
+          w.language ??= "en";
+          w.category ??= "sat";
+          w.translationKy ??= null;
+          w.pinyin ??= null;
+          w.exampleTranslation ??= null;
+          w.favorite ??= false;
+          w.source ??= "starter";
+          w.lessonId ??= null;
+          w.lastReviewedAt ??= null;
+        });
+        // Очередь синхронизации: несохранённые на сервере правки satError переводим в новый формат.
+        const outbox = tx.table("outbox");
+        const pending = (await outbox.where("entity").equals("satError").toArray()) as OutboxEntry[];
+        for (const p of pending) {
+          await outbox.delete(p.key);
+          const data = upgradeSatError({ ...p.data, id: p.id });
+          delete data.id;
+          await outbox.put({ ...p, key: `errorJournal:${p.id}`, entity: "errorJournal", data });
+        }
+      });
   }
+}
+
+function upgradeSatError(e: Record<string, unknown>): Record<string, unknown> {
+  const section = e.section === "rw" ? "rw" : "math";
+  return {
+    ...e,
+    section,
+    subject: section === "rw" ? "english" : "math",
+    topicName: null,
+    lessonId: null,
+    exerciseId: null,
+    difficulty: null,
+    status: e.reviewed ? "fixed" : "open",
+    stage: 0,
+    nextReviewAt: e.reviewed ? null : Date.now(),
+    occurrences: 1,
+    fixedAt: e.reviewed ? Date.now() : null,
+  };
 }
 
 let _db: FocusDB | null = null;

@@ -7,7 +7,7 @@ import { Button, Card, PageHeader, Segmented, SectionTitle, cn, useToast } from 
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
 import { useNow } from "@/lib/client/hooks";
-import { productiveMinutesByDate, studyMinutesByDate } from "@/lib/metrics";
+import { productiveMinutesByDate, studyMinutesByDate, SUBJECT_GROUPS, SUBJECT_GROUP_META, type Subject } from "@/lib/metrics";
 import { addDays, dateKey, formatDateShort, formatMinutesHuman, MONTHS_RU, rangeKeys, weekStart, monthStart, hhmmToMin, minToHHMM, weekdayOf } from "@/lib/time";
 import { dailySummaryRows, downloadFile, exportAllJson, sessionRows, toCsv } from "@/lib/client/export";
 import { COUNTABLE } from "@/lib/client/day";
@@ -77,9 +77,8 @@ export default function StatsPage() {
         done,
         pct: ts.length ? Math.round((done / ts.length) * 100) : null,
         excused: !!plan && plan.dayType !== "normal",
-        sat: Math.round(s?.sat ?? 0),
-        cpp: Math.round(s?.cpp ?? 0),
-        other: Math.round((s?.english ?? 0) + (s?.homework ?? 0) + (s?.other ?? 0)),
+        ...(Object.fromEntries(SUBJECT_GROUPS.map((g) => [g, Math.round(s?.[g] ?? 0)])) as Record<Subject, number>),
+        study: Math.round(SUBJECT_GROUPS.reduce((a, g) => a + (s?.[g] ?? 0), 0)),
         productive: Math.round(prod.get(d) ?? 0),
         noScroll: !!noScroll,
         wake: plan?.wakeTime ? hhmmToMin(plan.wakeTime) : null,
@@ -87,7 +86,7 @@ export default function StatsPage() {
       };
     };
     const rows = days.map(dayStats);
-    const sum = (k: "sat" | "cpp" | "productive" | "done") => rows.reduce((a, r) => a + r[k], 0);
+    const sum = (k: Subject | "study" | "productive" | "done") => rows.reduce((a, r) => a + r[k], 0);
     const pctRows = rows.filter((r) => r.pct !== null && !r.excused);
     const avgPct = pctRows.length ? Math.round(pctRows.reduce((a, r) => a + (r.pct ?? 0), 0) / pctRows.length) : 0;
     const fromMs = Date.parse(from + "T00:00:00+06:00");
@@ -106,12 +105,11 @@ export default function StatsPage() {
             const p = rs.filter((r) => r.pct !== null && !r.excused);
             return {
               label: MONTHS_RU[dt.getUTCMonth()].slice(0, 3),
-              sat: rs.reduce((a, r) => a + r.sat, 0),
-              cpp: rs.reduce((a, r) => a + r.cpp, 0),
+              ...(Object.fromEntries(SUBJECT_GROUPS.map((g) => [g, rs.reduce((a, r) => a + r[g], 0)])) as Record<Subject, number>),
               pct: p.length ? Math.round(p.reduce((a, r) => a + (r.pct ?? 0), 0) / p.length) : null,
             };
           })
-        : rows.map((r) => ({ label: range === "week" ? ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][weekdayOf(r.date)] : formatDateShort(r.date), sat: r.sat, cpp: r.cpp, pct: r.pct }));
+        : rows.map((r) => ({ label: range === "week" ? ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][weekdayOf(r.date)] : formatDateShort(r.date), ...(Object.fromEntries(SUBJECT_GROUPS.map((g) => [g, r[g]])) as Record<Subject, number>), pct: r.pct }));
 
     // C++: накопительный прогресс по датам подтверждения.
     const passed = raw.cppP.filter((p) => p.status === "passed" && p.passedAt).sort((a, b) => a.passedAt! - b.passedAt!);
@@ -125,7 +123,7 @@ export default function StatsPage() {
       today,
       rows,
       chartRows,
-      totals: { sat: sum("sat"), cpp: sum("cpp"), productive: sum("productive"), done: sum("done"), avgPct, wordsLearned, reviewsCount, noScroll: rows.filter((r) => r.noScroll).length },
+      totals: { study: sum("study"), math: sum("math"), langs: sum("english") + sum("turkish") + sum("chinese"), cpp: sum("cpp"), productive: sum("productive"), done: sum("done"), avgPct, wordsLearned, reviewsCount, noScroll: rows.filter((r) => r.noScroll).length },
       cppSeries,
       heat,
       sleep: rows.filter((r) => r.wake !== null || r.bed !== null).map((r) => ({ label: formatDateShort(r.date), wake: r.wake, bed: r.bed !== null && r.bed < 720 ? r.bed + 1440 : r.bed })),
@@ -152,8 +150,10 @@ export default function StatsPage() {
       </div>
 
       <div className="px-4 mt-4 grid grid-cols-2 gap-3">
-        <BigStat label="SAT" value={formatMinutesHuman(t.sat)} color="#8B5CF6" />
-        <BigStat label="C++" value={formatMinutesHuman(t.cpp)} color="#6366F1" />
+        <BigStat label="Учёба всего" value={formatMinutesHuman(t.study)} color="#22D3EE" />
+        <BigStat label="Математика + SAT Math" value={formatMinutesHuman(t.math)} color="#6366F1" />
+        <BigStat label="Языки (EN · TR · ZH)" value={formatMinutesHuman(t.langs)} color="#F43F5E" />
+        <BigStat label="C++" value={formatMinutesHuman(t.cpp)} color="#8B5CF6" />
         <BigStat label="Продуктивное время" value={formatMinutesHuman(t.productive)} color="#22D3EE" />
         <BigStat label="Выполнение плана" value={`${t.avgPct}%`} color="#34D399" />
         <BigStat label="Задач выполнено" value={String(t.done)} color="#F59E0B" />
@@ -175,8 +175,9 @@ export default function StatsPage() {
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--accent-soft)" }} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="sat" name="SAT" stackId="a" fill="#8B5CF6" radius={[0, 0, 4, 4]} />
-                    <Bar dataKey="cpp" name="C++" stackId="a" fill="#6366F1" radius={[6, 6, 0, 0]} />
+                    {SUBJECT_GROUPS.filter((g) => model.chartRows.some((r) => r[g] > 0)).map((g) => (
+                      <Bar key={g} dataKey={g} name={SUBJECT_GROUP_META[g].label} stackId="a" fill={SUBJECT_GROUP_META[g].color} />
+                    ))}
                   </BarChart>
                 </ResponsiveContainer>
               </div>

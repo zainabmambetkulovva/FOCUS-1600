@@ -5,7 +5,7 @@
  * - API никогда не кешируется (данные — в IndexedDB).
  * - Web Push: показ уведомлений и открытие приложения по нажатию.
  */
-const VERSION = "focus1600-v1.0.0";
+const VERSION = "focus1600-v2.0.0";
 const SHELL_CACHE = `${VERSION}-shell`;
 const STATIC_CACHE = `${VERSION}-static`;
 
@@ -16,6 +16,19 @@ const SHELL_ROUTES = [
   "/study/sat",
   "/study/cpp",
   "/study/vocab",
+  "/study/english",
+  "/study/turkish",
+  "/study/chinese",
+  "/study/math",
+  "/study/lesson",
+  "/study/exam",
+  "/study/exams",
+  "/study/errors",
+  "/study/skills",
+  "/study/settings",
+  "/study/report",
+  "/study/talk",
+  "/study/math-tools",
   "/stats",
   "/settings",
   "/focus",
@@ -92,6 +105,19 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  // Данные черт иероглифов (hanzi-writer, jsDelivr): после первой загрузки доступны офлайн.
+  if (url.hostname === "cdn.jsdelivr.net" && url.pathname.startsWith("/npm/hanzi-writer-data")) {
+    event.respondWith(
+      caches.open(`${VERSION}-hanzi`).then(async (c) => {
+        const hit = await c.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) c.put(req, res.clone());
+        return res;
+      }),
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 

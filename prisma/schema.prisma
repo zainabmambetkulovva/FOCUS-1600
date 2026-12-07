@@ -34,7 +34,7 @@ model Device {
   studySessions      StudySession[]
   satResults         SATResult[]
   satTopics          SATTopic[]
-  satErrors          SATError[]
+  errorJournal       ErrorJournal[]
   vocabularyWords    VocabularyWord[]
   vocabularyReviews  VocabularyReview[]
   cppTopics          CppTopic[]
@@ -44,6 +44,12 @@ model Device {
   pushSubscriptions  PushSubscription[]
   notificationLogs   NotificationLog[]
   settings           Settings?
+  lessonProgress     LessonProgress[]
+  assessmentAttempts AssessmentAttempt[]
+  exerciseAttempts   ExerciseAttempt[]
+  skillProgress      SkillProgress[]
+  weeklyReports      WeeklyReport[]
+  learningSettings   LearningSettings?
 }
 
 /// Режим дня (A, B, C, D или пользовательский). deviceId = null — системный пресет из seed.
@@ -119,22 +125,22 @@ model DailyPlan {
 }
 
 model DailyTask {
-  id              String          @id
+  id              String    @id
   deviceId        String
-  device          Device          @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   planId          String
-  plan            DailyPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan            DailyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
   date            String
   title           String
   startMin        Int
   endMin          Int
   category        String
-  notify          Boolean         @default(false)
-  sortOrder       Int             @default(0)
-  source          String          @default("template") // template | manual | carry
+  notify          Boolean   @default(false)
+  sortOrder       Int       @default(0)
+  source          String    @default("template") // template | manual | carry
   scheduleItemId  String?
-  clientUpdatedAt DateTime        @default(now())
-  serverUpdatedAt DateTime        @default(now()) @updatedAt
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
   deletedAt       DateTime?
 
   completion TaskCompletion?
@@ -169,11 +175,12 @@ model StudySession {
   id                 String    @id
   deviceId           String
   device             Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
-  subject            String // sat_math | sat_rw | sat_vocab | cpp | english | homework | other
+  subject            String // math | english | turkish | chinese | cpp | vocab | homework | other (+ устаревшие sat_math → math, sat_rw/sat_vocab → english)
   title              String
   mode               String    @default("focus") // focus | task | manual
   taskId             String?
   topicId            String?
+  lessonId           String? // урок учебной программы (lib/edu), если сессия начата из урока
   status             String // running | paused | completed | cancelled
   startedAt          DateTime
   endedAt            DateTime?
@@ -228,58 +235,83 @@ model SATTopic {
   serverUpdatedAt DateTime  @default(now()) @updatedAt
   deletedAt       DateTime?
 
-  errors SATError[]
+  errors ErrorJournal[]
 
   @@index([deviceId, section])
   @@index([deviceId, serverUpdatedAt])
 }
 
-model SATError {
+/// Единый журнал ошибок всех направлений (бывшая таблица SATError переименована — данные сохранены).
+/// SAT-ошибки: section = math | rw. Повторение по ошибке: 1, 3, 7, 14 дней (stage 0..4).
+model ErrorJournal {
   id              String    @id
   deviceId        String
   device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   date            String
-  section         String
+  subject         String    @default("math") // english | turkish | chinese | math | cpp
+  section         String? // math | rw для SAT
   topicId         String?
   topic           SATTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  topicName       String?
+  lessonId        String?
+  exerciseId      String?
   question        String
   myAnswer        String?
   correctAnswer   String?
-  reason          String // concept | careless | time | misread | vocabulary | other
+  reason          String // concept | careless | time | misread | vocabulary | grammar | other
   explanation     String?
+  difficulty      String? // easy | medium | hard
+  status          String    @default("open") // open | reviewing | fixed
+  stage           Int       @default(0)
+  nextReviewAt    DateTime?
+  occurrences     Int       @default(1)
+  fixedAt         DateTime?
   reviewed        Boolean   @default(false)
   clientUpdatedAt DateTime  @default(now())
   serverUpdatedAt DateTime  @default(now()) @updatedAt
   deletedAt       DateTime?
 
   @@index([deviceId, date])
+  @@index([deviceId, subject, status])
+  @@index([deviceId, nextReviewAt])
   @@index([topicId])
   @@index([deviceId, serverUpdatedAt])
 }
 
-/// Карточка слова. Интервальное повторение по SM-2.
+/// Слово общего словаря (английский, турецкий, китайский, математические термины и формулы).
+/// Интервалы повторения: 1 → 3 → 7 → 14 → 30 дней с адаптацией по оценке (lib/edu/srs.ts).
 model VocabularyWord {
-  id              String    @id
-  deviceId        String
-  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
-  word            String
-  definition      String
-  translation     String?
-  example         String?
-  ease            Float     @default(2.5)
-  intervalDays    Int       @default(0)
-  reps            Int       @default(0)
-  lapses          Int       @default(0)
-  dueAt           DateTime
-  learnedAt       DateTime?
-  clientUpdatedAt DateTime  @default(now())
-  serverUpdatedAt DateTime  @default(now()) @updatedAt
-  deletedAt       DateTime?
+  id                 String    @id
+  deviceId           String
+  device             Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  language           String    @default("en") // en | tr | zh | math
+  category           String    @default("general")
+  word               String
+  definition         String
+  translation        String?
+  translationKy      String?
+  pinyin             String?
+  example            String?
+  exampleTranslation String?
+  favorite           Boolean   @default(false)
+  source             String    @default("manual") // starter | lesson | manual
+  lessonId           String?
+  lastReviewedAt     DateTime?
+  ease               Float     @default(2.5)
+  intervalDays       Int       @default(0)
+  reps               Int       @default(0)
+  lapses             Int       @default(0)
+  dueAt              DateTime
+  learnedAt          DateTime?
+  clientUpdatedAt    DateTime  @default(now())
+  serverUpdatedAt    DateTime  @default(now()) @updatedAt
+  deletedAt          DateTime?
 
   reviews VocabularyReview[]
 
   @@index([deviceId, dueAt])
   @@index([deviceId, word])
+  @@index([deviceId, language])
   @@index([deviceId, serverUpdatedAt])
 }
 
@@ -289,7 +321,8 @@ model VocabularyReview {
   device          Device         @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   wordId          String
   word            VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
-  grade           Int // 0 снова | 3 трудно | 4 хорошо | 5 легко
+  grade           Int // 0 не знаю | 3 трудно | 4 помню | 5 легко
+  mode            String? // режим карточек
   reviewedAt      DateTime
   date            String
   intervalAfter   Int
@@ -439,4 +472,297 @@ model SchedulerHeartbeat {
   lastRunAt DateTime
   lastSent  Int      @default(0)
   lastError String?
+}
+
+/**
+ * ===================== Образовательная платформа =====================
+ */
+// Каталог (Subject → EducationLevel → EducationModule → Lesson → Exercise / Assessment, а также
+// MathFormula, MathQuestion, ChineseCharacter) — общий для всех устройств. Источник истины —
+// учебная программа в коде (lib/edu/content), prisma/seed.ts синхронизирует каталог по contentHash.
+// Каталог никогда не удаляется (archived), поэтому прогресс пользователя не теряется.
+
+model Subject {
+  id          String   @id // english | turkish | chinese | math | cpp
+  title       String
+  icon        String
+  color       String
+  startLevel  String
+  targetLevel String
+  sortOrder   Int
+  contentHash String
+  updatedAt   DateTime @updatedAt
+
+  levels      EducationLevel[]
+  modules     EducationModule[]
+  lessons     Lesson[]
+  assessments Assessment[]
+}
+
+model EducationLevel {
+  id          String   @id
+  subjectId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  code        String
+  title       String
+  description String
+  sortOrder   Int
+  contentHash String
+  updatedAt   DateTime @updatedAt
+
+  modules EducationModule[]
+
+  @@unique([subjectId, code])
+}
+
+model EducationModule {
+  id          String         @id
+  subjectId   String
+  subject     Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  levelId     String
+  level       EducationLevel @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  title       String
+  description String
+  sortOrder   Int
+  contentHash String
+  updatedAt   DateTime       @updatedAt
+
+  lessons Lesson[]
+
+  @@index([subjectId, sortOrder])
+}
+
+model Lesson {
+  id          String          @id
+  subjectId   String
+  subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  moduleId    String
+  module      EducationModule @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  week        Int?
+  sortOrder   Int
+  title       String
+  kind        String // lesson | assessment
+  tags        String[]
+  content     Json
+  archived    Boolean         @default(false)
+  contentHash String
+  updatedAt   DateTime        @updatedAt
+
+  exercises   Exercise[]
+  assessments Assessment[]
+  progress    LessonProgress[]
+
+  @@index([subjectId, sortOrder])
+}
+
+model Exercise {
+  id          String   @id // <lessonId>:<section><index>
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  section     String // practice | quiz
+  kind        String
+  skill       String?
+  difficulty  String?
+  data        Json
+  contentHash String
+  updatedAt   DateTime @updatedAt
+
+  @@index([lessonId])
+}
+
+model Assessment {
+  id           String   @id
+  subjectId    String
+  subject      Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  lessonId     String?
+  lesson       Lesson?  @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  kind         String // lesson_quiz | diagnostic | weekly | monthly | final | level_check | sat_practice
+  title        String
+  week         Int?
+  passPct      Int      @default(80)
+  timeLimitSec Int?
+  config       Json
+  contentHash  String
+  updatedAt    DateTime @updatedAt
+
+  attempts AssessmentAttempt[]
+
+  @@index([subjectId, kind])
+}
+
+model MathFormula {
+  id          String   @id
+  module      String
+  topic       String
+  title       String
+  latex       String
+  usage       String
+  sat         Boolean  @default(false)
+  contentHash String
+  updatedAt   DateTime @updatedAt
+}
+
+model MathQuestion {
+  id          String   @id
+  module      String
+  topic       String
+  difficulty  String // easy | medium | hard
+  sat         Boolean  @default(false)
+  school      Boolean  @default(true)
+  data        Json
+  contentHash String
+  updatedAt   DateTime @updatedAt
+
+  @@index([module, difficulty])
+}
+
+model ChineseCharacter {
+  id          String   @id // zh-<код символа>
+  char        String   @unique
+  pinyin      String
+  meaning     String
+  hsk         Int?
+  lessonId    String?
+  contentHash String
+  updatedAt   DateTime @updatedAt
+}
+
+/// Прогресс урока. status = passed только после мини-теста ≥ 80% (или успешной проверки знаний — method = test_out).
+model LessonProgress {
+  id               String    @id
+  deviceId         String
+  device           Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  lessonId         String
+  lesson           Lesson    @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  subject          String
+  status           String    @default("not_started") // not_started | learning | passed
+  method           String? // lesson | test_out | diagnostic
+  sections         Json      @default("[]")
+  bestScore        Int?
+  lastScore        Int?
+  attempts         Int       @default(0)
+  passedAt         DateTime?
+  timeSpentSec     Int       @default(0)
+  lastActivityDate String?
+  homeworkDone     Boolean   @default(false)
+  notes            String?
+  clientUpdatedAt  DateTime  @default(now())
+  serverUpdatedAt  DateTime  @default(now()) @updatedAt
+  deletedAt        DateTime?
+
+  @@unique([deviceId, lessonId])
+  @@index([deviceId, subject])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Попытка теста (мини-тест урока, диагностика, недельная/месячная проверка, экзамен, SAT-тренировка).
+model AssessmentAttempt {
+  id              String     @id
+  deviceId        String
+  device          Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  assessmentId    String
+  assessment      Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  subject         String
+  kind            String
+  lessonId        String?
+  date            String
+  startedAt       DateTime
+  finishedAt      DateTime
+  durationSec     Int
+  total           Int
+  correct         Int
+  scorePct        Int
+  passed          Boolean
+  answers         Json       @default("[]")
+  clientUpdatedAt DateTime   @default(now())
+  serverUpdatedAt DateTime   @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  exercises ExerciseAttempt[]
+
+  @@index([deviceId, subject, date])
+  @@index([deviceId, assessmentId])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Ответ на отдельное задание (в тесте, практике урока, тренировке по ошибкам или банке задач).
+model ExerciseAttempt {
+  id              String             @id
+  deviceId        String
+  device          Device             @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  attemptId       String?
+  attempt         AssessmentAttempt? @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  exerciseId      String
+  lessonId        String?
+  subject         String
+  skill           String?
+  kind            String
+  context         String // quiz | practice | review | bank | assessment
+  answer          String
+  correct         Boolean
+  date            String
+  at              DateTime
+  durationSec     Int?
+  clientUpdatedAt DateTime           @default(now())
+  serverUpdatedAt DateTime           @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, subject, date])
+  @@index([attemptId])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Подтверждённый уровень навыка — только по реальным ответам на задания (total = 0 → «Не проверено»).
+model SkillProgress {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  subject         String
+  skill           String
+  correct         Int       @default(0)
+  total           Int       @default(0)
+  recent          Json      @default("[]")
+  lastAssessedAt  DateTime?
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@unique([deviceId, subject, skill])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Воскресный образовательный отчёт (снимок недели Пн–Вс).
+model WeeklyReport {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  weekStart       String
+  weekEnd         String
+  generatedAt     DateTime
+  finalized       Boolean   @default(false)
+  data            Json
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@unique([deviceId, weekStart])
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Настройки обучения: язык объяснений, голос, уведомления по направлениям, уровни после диагностики.
+model LearningSettings {
+  id              String    @id
+  deviceId        String    @unique
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  explainLang     String    @default("ru") // ru | ky
+  ttsRate         Float     @default(0.9)
+  showPinyin      Boolean   @default(true)
+  dailyNewWords   Int       @default(10)
+  subjectNotify   Json      @default("{}")
+  levels          Json      @default("{}")
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([serverUpdatedAt])
 }

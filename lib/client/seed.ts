@@ -1,7 +1,7 @@
 "use client";
 import { putMany, put } from "./store";
 import { uuid } from "./device";
-import { DEFAULT_HABITS, DEFAULT_TEMPLATES, DEFAULT_WEEKDAY_CODES, SAT_TOPICS, STARTER_VOCAB, templateItemsAsMinutes } from "../defaults";
+import { DEFAULT_HABITS, DEFAULT_TEMPLATES, DEFAULT_WEEKDAY_CODES, SAT_TOPICS, starterVocabRecords, templateItemsAsMinutes } from "../defaults";
 import { CPP_CURRICULUM } from "../cpp-curriculum";
 import type { CppProgress } from "../types";
 
@@ -79,19 +79,7 @@ export async function seedLocal(deviceId: string) {
 
   await putMany(
     "vocabularyWord",
-    STARTER_VOCAB.map((w) => ({
-      id: uuid(),
-      word: w.word,
-      definition: w.definition,
-      translation: w.translation,
-      example: w.example,
-      ease: 2.5,
-      intervalDays: 0,
-      reps: 0,
-      lapses: 0,
-      dueAt: now,
-      learnedAt: null,
-    })),
+    starterVocabRecords(now).map((w) => ({ id: uuid(), ...w })),
   );
 }
 

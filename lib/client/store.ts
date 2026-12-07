@@ -92,6 +92,46 @@ export async function remove<E extends EntityName>(entity: E, ids: string[]) {
   notify?.();
 }
 
+/** Операция пакетной записи: build получает текущую (не удалённую) запись и возвращает новую или null (пропустить). */
+export interface BatchOp {
+  entity: EntityName;
+  id: string;
+  build: (prev: Record<string, unknown> | undefined) => Record<string, unknown> | null;
+}
+
+/**
+ * Несколько записей в одной транзакции. Внутри транзакции ожидаются только промисы Dexie
+ * (без вложенных async-обёрток), поэтому IndexedDB не фиксирует транзакцию раньше времени.
+ */
+export async function writeBatch(ops: BatchOp[]) {
+  const d = db();
+  await d.transaction("rw", tablesFor(ops.map((o) => o.entity)), async () => {
+    for (const op of ops) {
+      const t = table(op.entity) as unknown as Table<Record<string, unknown>, string>;
+      const raw = await t.get(op.id);
+      const prev = raw && !raw.deletedAt ? raw : undefined;
+      const data = op.build(prev);
+      if (!data) continue;
+      const rec = { ...data, id: op.id, updatedAt: stamp(raw?.updatedAt as number | undefined), deletedAt: null };
+      await t.put(rec);
+      await d.outbox.put(outboxEntry(op.entity, rec, false));
+    }
+  });
+  notify?.();
+}
+
+function outboxEntry(entity: EntityName, rec: Record<string, unknown>, deleted: boolean): OutboxEntry {
+  return {
+    key: `${entity}:${rec.id as string}`,
+    entity,
+    id: rec.id as string,
+    updatedAt: rec.updatedAt as number,
+    deleted,
+    data: dataOf(entity, rec),
+    attempts: 0,
+  };
+}
+
 async function enqueue(entity: EntityName, rec: Record<string, unknown>, deleted: boolean) {
   const entry: OutboxEntry = {
     key: `${entity}:${rec.id as string}`,
