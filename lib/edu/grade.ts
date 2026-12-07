@@ -44,11 +44,41 @@ export interface CheckResult {
   unparsed?: boolean;
 }
 
+const HAN = /[一-鿿]/;
+
+/** Турецкая строчная: I → ı, İ → i (iPhone делает первую букву заглавной). Применяется к обеим сторонам. */
+function normTextTr(s: string): string {
+  return normText(s.replace(/I/g, "ı").replace(/İ/g, "i"));
+}
+
+/** Пиньинь без тонов: тоновые знаки и цифры тонов не обязательны (на клавиатуре iPhone их трудно набрать). */
+function normPinyin(s: string): string {
+  return normText(s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[1-5]/g, "").replace(/v/g, "u"))
+    .replace(/[\s'-]/g, "");
+}
+
 function textMatches(user: string, answers: string[]): boolean {
-  const zh = answers.some((a) => /[一-鿿]/.test(a));
-  const u = zh ? normZh(user) : normText(user);
-  if (!u) return false;
-  return answers.some((a) => (zh ? normZh(a) : normText(a)) === u);
+  if (!user.trim()) return false;
+  // Ответ иероглифами сравнивается с вариантами-иероглифами.
+  if (HAN.test(user)) {
+    const u = normZh(user);
+    return !!u && answers.some((a) => HAN.test(a) && normZh(a) === u);
+  }
+  const latin = answers.filter((a) => !HAN.test(a));
+  const u = normText(user);
+  if (latin.some((a) => normText(a) === u)) return true;
+  if (latin.some((a) => normTextTr(a) === normTextTr(user))) return true;
+  // Если среди вариантов есть иероглифы, остальные варианты — пиньинь.
+  if (answers.some((a) => HAN.test(a))) {
+    const p = normPinyin(user);
+    return !!p && latin.some((a) => normPinyin(a) === p);
+  }
+  return false;
+}
+
+/** Проверка слова в словаре (режим «Написать»): учитывает iPhone-ввод, турецкие I/ı и пиньинь без тонов. */
+export function wordMatches(typed: string, word: string, pinyin?: string | null): boolean {
+  return textMatches(typed, pinyin ? [word, pinyin] : [word]);
 }
 
 export function expectedText(ex: Exercise): string {

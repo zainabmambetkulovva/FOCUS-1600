@@ -18,10 +18,15 @@ class ParseError extends Error {}
 
 const MAX_LEN = 200;
 
+const CYR_TO_LAT: Record<string, string> = { "х": "x", "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "у": "y", "к": "k" };
+
 /** Приведение юникод-символов и записи к простому виду. */
 export function normalizeMath(input: string): string {
   return input
     .toLowerCase()
+    // Русская раскладка: буквы-двойники кириллицы → латиница (х = 5, у = 2х + 1).
+    .replace(/[хасеорук]/g, (c) => CYR_TO_LAT[c] ?? c)
+    .replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080))
     .replace(/[−–—]/g, "-")
     .replace(/[×·∙⋅]/g, "*")
     .replace(/÷/g, "/")
@@ -258,7 +263,7 @@ export function evalNumber(src: string): number | null {
 
 /** «x = 5» → «5»; «y=2x+1» → «2x+1». */
 function stripLhs(src: string): string {
-  const m = /^\s*[a-z]\s*=\s*(.+)$/i.exec(src);
+  const m = /^\s*[a-z][a-z0-9_]*\s*=\s*(.+)$/i.exec(normalizeMath(src));
   return m ? m[1] : src;
 }
 
@@ -291,7 +296,7 @@ function equivalentExpr(user: string, expected: string): boolean {
 function splitList(src: string): string[] {
   return src
     .replace(/[{}]/g, "")
-    .replace(/\b(and|или|и)\b/gi, ";")
+    .replace(/(?<!\p{L})(and|или|и)(?!\p{L})/giu, ";")
     .split(/[;]|,(?!\d)|\s+or\s+/)
     .map((x) => stripLhs(x.trim()))
     .filter(Boolean);
@@ -316,7 +321,27 @@ function pairOf(src: string): [number, number] | null {
 /**
  * Проверка ответа. Возвращает true/false; при невозможности разобрать ответ — false с причиной.
  */
+/** Единицы измерения и знаки, которые часто дописывают к числу: «12 см», «45°», «$12», «12%». */
+const UNIT_RE = /\s*(см²|см2|см³|см3|см|мм|дм|км\/ч|км|м²|м2|м³|м3|м|кг|г|мл|л|ч|мин|сек|руб\.?|сом|долл\.?|cm\^?2|cm\^?3|cm|mm|km\/h|km|m\^?2|m\^?3|m|kg|units?|dollars?|degrees?|градус(?:ов|а)?|°)\s*$/i;
+
+function withoutUnits(s: string, targets: string[]): string | null {
+  let t = s.trim().replace(/^\$\s*/, "");
+  const before = t;
+  t = t.replace(UNIT_RE, "");
+  if (/%\s*$/.test(t) && !targets.some((x) => x.includes("%"))) t = t.replace(/\s*%\s*$/, "");
+  return t !== s.trim() || t !== before ? t : null;
+}
+
 export function checkMathAnswer(user: string, expected: string, mode: MathAnswerMode = "number", accept: string[] = []): { ok: boolean; parsed: boolean } {
+  const first = checkMathCore(user, expected, mode, accept);
+  if (first.ok || mode !== "number") return first;
+  const stripped = withoutUnits(user, [expected, ...accept]);
+  if (!stripped) return first;
+  const second = checkMathCore(stripped, expected, mode, accept);
+  return second.ok || second.parsed ? second : first;
+}
+
+function checkMathCore(user: string, expected: string, mode: MathAnswerMode, accept: string[]): { ok: boolean; parsed: boolean } {
   const raw = user.trim();
   if (!raw) return { ok: false, parsed: false };
   const targets = [expected, ...accept];

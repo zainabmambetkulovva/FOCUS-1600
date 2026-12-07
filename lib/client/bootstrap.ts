@@ -6,7 +6,7 @@ import { api, register, startSyncLoop, syncNow, ApiError } from "./sync";
 import { putMany } from "./store";
 import { SAT_TOPICS, starterVocabRecords } from "../defaults";
 import { ensureDayPlan } from "./actions";
-import { recordTurkishInitialDiagnostic, upgradeLegacyTemplates } from "./edu";
+import { recordTurkishInitialDiagnostic, regradeErrorJournal, upgradeLegacyTemplates } from "./edu";
 import { dateKey } from "../time";
 
 let booted: Promise<void> | null = null;
@@ -36,6 +36,7 @@ async function doBootstrap() {
   }
   await upgradeLegacyTemplates().catch((e) => console.warn("upgradeLegacyTemplates", e));
   await recordTurkishInitialDiagnostic().catch((e) => console.warn("trInitialDiag", e));
+  await regradeErrorJournal().catch((e) => console.warn("regradeErrorJournal", e));
   await ensureDayPlan(dateKey(Date.now())).catch((e) => console.warn("ensureDayPlan", e));
   startSyncLoop();
 }
