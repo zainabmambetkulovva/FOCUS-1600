@@ -5,7 +5,7 @@
  * - API никогда не кешируется (данные — в IndexedDB).
  * - Web Push: показ уведомлений и открытие приложения по нажатию.
  */
-const VERSION = "focus1600-v2.0.0";
+const VERSION = "focus1600-v2.0.1";
 const SHELL_CACHE = `${VERSION}-shell`;
 const STATIC_CACHE = `${VERSION}-static`;
 

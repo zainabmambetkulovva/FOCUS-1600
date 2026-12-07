@@ -11,7 +11,7 @@ import { reviewWord } from "@/lib/client/actions";
 import { useNow } from "@/lib/client/hooks";
 import { getLearningSettings } from "@/lib/client/edu";
 import { GRADES, masteryLabel, SRS_STEPS } from "@/lib/edu/srs";
-import { normText } from "@/lib/edu/grade";
+import { wordMatches } from "@/lib/edu/grade";
 import { SpeakButton } from "@/components/edu/bits";
 import { dateKey } from "@/lib/time";
 import type { VocabularyWord, WordLang } from "@/lib/types";
@@ -207,14 +207,14 @@ function Review({ due, rate, newSlots, newLeft }: { due: VocabularyWord[]; rate:
             autoCapitalize="off"
             autoCorrect="off"
             onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (setTypedOk(normText(typed) === normText(card.word) || (!!card.pinyin && normText(typed) === normText(card.pinyin))), setFlipped(true))}
+            onKeyDown={(e) => e.key === "Enter" && (setTypedOk(wordMatches(typed, card.word, card.pinyin)), setFlipped(true))}
           />
           <Button
             variant="primary"
             size="lg"
             className="w-full mt-2"
             onClick={() => {
-              setTypedOk(normText(typed) === normText(card.word) || (!!card.pinyin && normText(typed) === normText(card.pinyin)));
+              setTypedOk(wordMatches(typed, card.word, card.pinyin));
               setFlipped(true);
             }}
           >

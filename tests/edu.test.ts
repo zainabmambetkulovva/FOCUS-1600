@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkMathAnswer } from "../lib/edu/mathcheck";
-import { checkAnswer, summarize } from "../lib/edu/grade";
+import { checkAnswer, summarize, wordMatches, type UserAnswer } from "../lib/edu/grade";
 import { reviewError, reviewSrs, masteryLabel } from "../lib/edu/srs";
 import { diagnosticCandidates, skillViews, subjectProgress, weakSkills } from "../lib/edu/progress";
 import { allLessons, assessmentById, assessmentItems, exerciseById } from "../lib/edu/catalog";
@@ -11,7 +11,7 @@ import { learningDigestNotifications, notifyKeyFor, planNotifications, urlFor } 
 import { buildWeeklyReport } from "../lib/edu/report";
 import { subjectGroup } from "../lib/metrics";
 import { toneOf, toNumbered } from "../lib/edu/pinyin";
-import { mc, m, ord, match, tone } from "../lib/edu/content/h";
+import { mc, m, ord, match, tone, fill, tr } from "../lib/edu/content/h";
 
 const DAY = 86_400_000;
 
@@ -204,4 +204,63 @@ test("отчёт недели: пустые данные дают null, а не 
   assert.equal(r.discipline.avgPlanPct, null);
   assert.ok(r.subjects.every((s) => s.avgScore === null && s.untested.length > 0));
   assert.equal(r.weekEnd, "2026-12-06");
+});
+
+test("ввод с iPhone: заглавная буква, кириллица, единицы — верный ответ засчитывается", () => {
+  // Турецкий: iOS делает первую букву заглавной (ı → I).
+  const fillEx = fill("Şu anda ne yap___?", ["ıyorsun"], "");
+  assert.equal(checkAnswer(fillEx, "Iyorsun").correct, true);
+  assert.equal(checkAnswer(fillEx, "ıyorsun.").correct, true);
+  assert.equal(checkAnswer(fillEx, "iyorsun").correct, false, "гласная другая — ошибка");
+  assert.equal(checkAnswer(fillEx, "uyorsun").correct, false);
+  // Китайский: пиньинь с заглавной, без тонов или цифрами; иероглифы.
+  const zh = tr("Я ученик", ["我是学生", "wǒ shì xuésheng"], "");
+  for (const ok of ["Wǒ shì xuésheng.", "wo shi xuesheng", "wo3 shi4 xue2sheng", "我是学生。"]) assert.equal(checkAnswer(zh, ok).correct, true, ok);
+  for (const bad of ["ni shi xuesheng", "我是老师", "wo shi laoshi"]) assert.equal(checkAnswer(zh, bad).correct, false, bad);
+  // Английский: заглавная, точка, «умный» апостроф.
+  const en = fill("I ___ a student", ["am"], "");
+  assert.equal(checkAnswer(en, "Am.").correct, true);
+  assert.equal(checkAnswer(en, "is").correct, false);
+  // Математика: кириллическая «х», единицы, «и» между корнями.
+  const ok = (u: string, e: string, mode: "number" | "expr" | "set" = "number") => checkMathAnswer(u, e, mode, []).ok;
+  assert.ok(ok("х = 5", "5"));
+  assert.ok(ok("(х+3)^2", "x^2+6x+9", "expr"));
+  assert.ok(ok("3 и -4", "-4; 3", "set"));
+  assert.ok(ok("x1=3; x2=-4", "-4; 3", "set"));
+  assert.ok(ok("12 см", "12"));
+  assert.ok(ok("45°", "45"));
+  assert.ok(ok("$12", "12"));
+  assert.ok(ok("12%", "12"));
+  assert.ok(!ok("х = 6", "5"));
+  assert.ok(!ok("13 см", "12"));
+  assert.ok(!ok("3 и 4", "-4; 3", "set"));
+  assert.ok(!ok("(х+3)^2", "x^2+9", "expr"));
+});
+
+test("каждое задание каталога принимает свой правильный ответ", () => {
+  const ios = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace(/'/g, "’") + ".";
+  const bad: string[] = [];
+  for (const r of ["english", "turkish", "chinese", "math"].flatMap((s) => allLessons(s as never))) {
+    for (const ex of [...r.lesson.practice, ...r.lesson.quiz]) {
+      const tries: UserAnswer[] =
+        ex.kind === "choice" || ex.kind === "tone" ? [ex.answer]
+        : ex.kind === "fill" || ex.kind === "translate" ? ex.answers.flatMap((a) => [a, ios(a)])
+        : ex.kind === "order" ? [ex.tokens]
+        : ex.kind === "match" ? [ex.pairs.map((p) => p[1])]
+        : ex.kind === "math" ? [ex.answer, ...(ex.accept ?? [])]
+        : [];
+      for (const t of tries) if (checkAnswer(ex, t).correct !== true) bad.push(`${r.lesson.id}: ${JSON.stringify(t)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("словарь: ввод слова с iPhone", () => {
+  assert.ok(wordMatches("Ilık", "ılık"));
+  assert.ok(wordMatches("İyi", "iyi"));
+  assert.ok(wordMatches("Teşekkür ederim.", "teşekkür ederim"));
+  assert.ok(wordMatches("ni hao", "你好", "nǐ hǎo"));
+  assert.ok(wordMatches("你好", "你好", "nǐ hǎo"));
+  assert.ok(!wordMatches("ni men", "你好", "nǐ hǎo"));
+  assert.ok(!wordMatches("tesekkur", "teşekkür"));
 });

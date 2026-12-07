@@ -469,6 +469,25 @@ export async function deleteError(id: string) {
   await remove("errorJournal", [id]);
 }
 
+/**
+ * Однократная перепроверка журнала ошибок после исправления проверки ввода (iPhone: заглавная турецкая I,
+ * пиньинь без тонов, кириллическая «х», единицы измерения). Записи, где сохранённый ответ на самом деле верен,
+ * убираются из журнала. Остальные данные не меняются.
+ */
+export async function regradeErrorJournal(): Promise<number> {
+  if (await getMeta<boolean>("regradeInputV1")) return 0;
+  const open = live(await db().errorJournal.toArray()).filter((e) => e.status !== "fixed" && e.exerciseId && e.myAnswer);
+  const wrong: string[] = [];
+  for (const e of open) {
+    const ex = errorExercise(e);
+    if (!ex || !["fill", "translate", "dictation", "math"].includes(ex.kind)) continue;
+    if (checkAnswer(ex, e.myAnswer!).correct === true) wrong.push(e.id);
+  }
+  if (wrong.length) await remove("errorJournal", wrong);
+  await setMeta("regradeInputV1", true);
+  return wrong.length;
+}
+
 export function errorExercise(entry: ErrorEntry): Exercise | undefined {
   return entry.exerciseId ? exerciseById(entry.exerciseId)?.ex : undefined;
 }
