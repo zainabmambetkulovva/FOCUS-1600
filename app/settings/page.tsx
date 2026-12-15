@@ -26,8 +26,10 @@ import {
   Target,
   Trash2,
   Upload,
+  UserRound,
   Volume2,
 } from "lucide-react";
+import { useProfile } from "@/components/ort/common";
 import { Button, Card, ConfirmSheet, Field, Group, PageHeader, Row, Segmented, SectionTitle, Sheet, Toggle, cn, useToast } from "@/components/ui";
 import { ModeSheet } from "@/components/ModeSheet";
 import { useNow, useSettings, useSyncState } from "@/lib/client/hooks";
@@ -50,6 +52,7 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Настройки" subtitle="FOCUS 1600" />
       <div className="px-4">
+        <ProfileSection />
         <DaySection />
         <SleepSection s={settings} />
         <NotificationsSection s={settings} />
@@ -61,6 +64,22 @@ export default function SettingsPage() {
         <p className="text-center text-[12px] text-faint mt-8 mb-4">FOCUS 1600 · v1.0 · Часовой пояс Asia/Bishkek (UTC+6)</p>
       </div>
     </div>
+  );
+}
+
+function ProfileSection() {
+  const p = useProfile();
+  const name = p ? `${p.firstName} ${p.lastName}`.trim() : "";
+  const sub = p ? [p.school, p.grade && `${p.grade} класс`, p.directions.map((d) => (d === "ort" ? "ОРТ" : "SAT")).join(" + ")].filter(Boolean).join(" · ") : "";
+  return (
+    <>
+      <SectionTitle>Профиль ученика</SectionTitle>
+      <Group>
+        <Link href="/ort/profile" className="block">
+          <Row icon={<UserRound size={17} />} title={name || "Не зарегистрирован"} subtitle={sub || "Имя, школа, класс, email, направление"} />
+        </Link>
+      </Group>
+    </>
   );
 }
 
