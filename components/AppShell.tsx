@@ -7,6 +7,8 @@ import { ToastProvider, useToast } from "./ui";
 import { bootstrap } from "@/lib/client/bootstrap";
 import { useSettings } from "@/lib/client/hooks";
 import { registerServiceWorker, onSwUpdate, applySwUpdate } from "@/lib/client/sw";
+import { Registration, REG_SKIP_KEY } from "./Registration";
+import { useProfile } from "./ort/common";
 
 /**
  * Клиентская оболочка. Сервер отдаёт одинаковую заставку, а данные (IndexedDB)
@@ -49,8 +51,42 @@ function Shell({ children }: { children: ReactNode }) {
   }
 
   if (!ready) return <Splash />;
+  return <Ready pathname={pathname}>{children}</Ready>;
+}
 
-  const hideNav = pathname?.startsWith("/focus");
+function Ready({ children, pathname }: { children: ReactNode; pathname: string | null }) {
+  const profile = useProfile();
+  const [skipped, setSkipped] = useState(() => {
+    try {
+      return localStorage.getItem(REG_SKIP_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (profile === undefined) return <Splash />;
+  // Регистрация при первом запуске (админ-панель ОРТ открывается без неё).
+  const needsRegistration = !profile.firstName.trim() && !skipped && !pathname?.startsWith("/ort/admin");
+  if (needsRegistration) {
+    return (
+      <>
+        <ThemeSync />
+        <Registration
+          profile={profile}
+          onSkip={() => {
+            try {
+              localStorage.setItem(REG_SKIP_KEY, "1");
+            } catch {
+              /* ignore */
+            }
+            setSkipped(true);
+          }}
+        />
+      </>
+    );
+  }
+
+  // Полноэкранные режимы: фокус-таймер и прохождение теста ОРТ (у теста своя нижняя панель).
+  const hideNav = pathname?.startsWith("/focus") || pathname?.startsWith("/ort/test");
   return (
     <>
       <ThemeSync />

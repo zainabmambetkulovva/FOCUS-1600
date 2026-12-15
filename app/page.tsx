@@ -51,6 +51,10 @@ export default function TodayPage() {
   }, [today]);
 
   const session = useLiveQuery(() => activeSession(), []);
+  const ortDiag = useLiveQuery(async () => {
+    const all = live(await db().ortAttempt.toArray());
+    return all.filter((a) => a.testId === "diag-main" && a.status === "finished").sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))[0] ?? null;
+  }, []);
   const extra = useLiveQuery(async () => {
     if (!today) return null;
     const [sessions, tasks, comps, sat, cppP, cppT] = await Promise.all([
@@ -258,6 +262,18 @@ export default function TodayPage() {
           </Card>
         </Link>
       </div>
+      <Link href="/ort" className="block mt-3">
+        <Card className="p-4 flex items-center gap-3">
+          <div className="h-11 w-11 rounded-2xl bg-[#10B981]/15 flex items-center justify-center text-[22px] shrink-0">🇰🇬</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">ОРТ / ЖРТ</div>
+            <div className="text-[15px] font-semibold leading-snug">
+              {ortDiag ? `Диагностика: ${ortDiag.scorePct ?? 0}% · маршрут подготовки` : "Пройдите диагностику ОРТ (60 заданий)"}
+            </div>
+          </div>
+          <ChevronRight className="text-muted" size={18} />
+        </Card>
+      </Link>
 
       <SectionTitle
         action={

@@ -6,7 +6,7 @@
  */
 import { db, getMeta, outboxToOp, setMeta, table } from "./db";
 import { authHeader, getCreds, type DeviceCreds } from "./device";
-import { ENTITY_ORDER, ENTITY_SPECS, MAX_OPS_PER_PUSH, type EntityName, type SyncOpResult } from "../entities";
+import { ENTITY_ORDER, ENTITY_SPECS, MAX_OPS_PER_PUSH, isServerOnly, type EntityName, type SyncOpResult } from "../entities";
 import { onLocalChange } from "./store";
 
 export interface SyncState {
@@ -193,6 +193,7 @@ async function reRegisterAndRequeue() {
   await register();
   const d = db();
   for (const entity of ENTITY_ORDER) {
+    if (isServerOnly(entity)) continue; // попытки ОРТ хранит сервер — они вернутся при синхронизации
     const rows = await table(entity).toArray();
     const fields = Object.keys(ENTITY_SPECS[entity].fields);
     await d.outbox.bulkPut(

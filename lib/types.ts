@@ -297,6 +297,67 @@ export interface LearningSettings extends BaseRecord {
   levels: Record<string, string>;
 }
 
+/* ---------- ОРТ ---------- */
+
+export interface StudentProfile extends BaseRecord {
+  firstName: string;
+  lastName: string;
+  birthDate: string | null;
+  school: string;
+  grade: string;
+  email: string;
+  /** Направления подготовки: "sat", "ort". */
+  directions: string[];
+  uiLang: "ru" | "ky";
+  explainLang: "ru" | "ky";
+  taskLang: "ru" | "ky";
+  /** Выбранные предметные тесты ОРТ (id направлений kind = subject). */
+  ortSubjects: string[];
+}
+
+export interface OrtAttemptRecord extends BaseRecord {
+  testId: string;
+  kind: string;
+  subjectId: string | null;
+  lang: string;
+  status: "in_progress" | "finished";
+  questionIds: { id: string; lang: string; p: number }[];
+  answers: import("./ort/types").OrtAnswer[];
+  startedAt: number;
+  deadlineAt: number | null;
+  finishedAt: number | null;
+  durationSec: number | null;
+  total: number;
+  correct: number;
+  scorePct: number | null;
+  report: import("./ort/types").OrtReport | null;
+  review: import("./ort/types").OrtReviewItem[] | null;
+}
+
+export interface OrtPracticeRecord extends BaseRecord {
+  topicId: string;
+  lessonId: string | null;
+  itemId: string;
+  correct: boolean;
+  difficulty: number;
+  hintUsed: boolean;
+  attempt: number;
+  at: number;
+  date: string;
+}
+
+export interface TopicMasteryRecord extends BaseRecord {
+  topicId: string;
+  subjectId: string;
+  mastery: number;
+  evidence: number;
+  status: string;
+  lastSuccessAt: number | null;
+  lastActivityAt: number | null;
+  reviewStage: number;
+  nextReviewAt: number | null;
+}
+
 export interface EntityTypes {
   scheduleTemplate: ScheduleTemplate;
   scheduleItem: ScheduleItem;
@@ -320,4 +381,8 @@ export interface EntityTypes {
   weeklyReport: WeeklyReport;
   learningSettings: LearningSettings;
   settings: Settings;
+  studentProfile: StudentProfile;
+  ortAttempt: OrtAttemptRecord;
+  ortPractice: OrtPracticeRecord;
+  topicMastery: TopicMasteryRecord;
 }

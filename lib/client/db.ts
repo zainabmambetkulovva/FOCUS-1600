@@ -41,6 +41,10 @@ export class FocusDB extends Dexie {
   habit!: Table<EntityTypes["habit"], string>;
   habitLog!: Table<EntityTypes["habitLog"], string>;
   settings!: Table<EntityTypes["settings"], string>;
+  studentProfile!: Table<EntityTypes["studentProfile"], string>;
+  ortAttempt!: Table<EntityTypes["ortAttempt"], string>;
+  ortPractice!: Table<EntityTypes["ortPractice"], string>;
+  topicMastery!: Table<EntityTypes["topicMastery"], string>;
   outbox!: Table<OutboxEntry, string>;
   meta!: Table<MetaEntry, string>;
 
@@ -104,6 +108,13 @@ export class FocusDB extends Dexie {
           await outbox.put({ ...p, key: `errorJournal:${p.id}`, entity: "errorJournal", data });
         }
       });
+    // v3 — подготовка к ОРТ: профиль ученика, попытки (пишет сервер), упражнения, освоение тем.
+    this.version(3).stores({
+      studentProfile: "id",
+      ortAttempt: "id, testId, kind, subjectId, status, startedAt",
+      ortPractice: "id, topicId, date",
+      topicMastery: "id, topicId, subjectId",
+    });
   }
 }
 

@@ -8,6 +8,7 @@ import {
   LEGACY_ENTITY,
   MAX_OPS_PER_PUSH,
   isEntityName,
+  isServerOnly,
   type EntityName,
   type FieldSpec,
   type SyncOp,
@@ -159,6 +160,7 @@ async function checkParents(deviceId: string, entity: EntityName, data: Record<s
 
 export async function applyOp(deviceId: string, op: SyncOp): Promise<SyncOpResult> {
   const entity = op.entity;
+  if (isServerOnly(entity)) return { opId: op.opId, status: "rejected", error: "Эти данные записывает только сервер" };
   const delegate = delegateFor(entity);
   const clientUpdatedAt = new Date(op.updatedAt);
   const existing = await delegate.findUnique({ where: { id: op.id }, select: { deviceId: true, clientUpdatedAt: true } });
@@ -242,7 +244,11 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : "Ошибка")
  */
 export async function applyOps(deviceId: string, ops: SyncOp[]): Promise<SyncOpResult[]> {
   const results: SyncOpResult[] = [];
+  for (const op of ops) {
+    if (isServerOnly(op.entity)) results.push({ opId: op.opId, status: "rejected", error: "Эти данные записывает только сервер" });
+  }
   for (const entity of ENTITY_ORDER) {
+    if (isServerOnly(entity)) continue;
     // Последняя операция по id побеждает внутри пакета.
     const byId = new Map<string, SyncOp>();
     for (const op of ops) {
@@ -421,5 +427,8 @@ export async function resetProgress(deviceId: string) {
     prisma.cppTopic.deleteMany({ where: { deviceId } }),
     prisma.habitLog.deleteMany({ where: { deviceId } }),
     prisma.notificationLog.deleteMany({ where: { deviceId } }),
+    prisma.topicMastery.deleteMany({ where: { deviceId } }),
+    prisma.ortPractice.deleteMany({ where: { deviceId } }),
+    prisma.ortAttempt.deleteMany({ where: { deviceId } }),
   ]);
 }

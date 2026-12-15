@@ -12,6 +12,8 @@ import { DEFAULT_TEMPLATES, templateItemsAsMinutes } from "../lib/defaults";
 import { SUBJECTS, allAssessmentDefs, exerciseId } from "../lib/edu/catalog";
 import { MATH_BANK, MATH_FORMULAS } from "../lib/edu/content/math-bank";
 import { CHARS } from "../lib/edu/content/chinese";
+import { ORT_LESSONS, ORT_PASSAGES, ORT_QUESTIONS, ORT_SECTIONS, ORT_SUBJECTS, ORT_TESTS, ORT_TOPICS, validateOrtContent } from "../lib/ort/content";
+import { lessonSchema, passageSchema, questionSchema, sectionSchema, subjectSchema, testSchema, topicSchema } from "../lib/ort/types";
 
 const prisma = new PrismaClient();
 const hash = (v: unknown) => createHash("sha1").update(JSON.stringify(v)).digest("hex");
@@ -151,9 +153,63 @@ async function seedCatalog() {
   );
 }
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Синхронизация таблицы ОРТ. Как syncTable, но записи, изменённые администратором (editedAt задан),
+ * seed не перезаписывает, и ничего не удаляет.
+ */
+async function syncOrt(model: string, rows: ({ id: string } & Record<string, unknown>)[]) {
+  const delegate = (prisma as any)[model];
+  const existing: { id: string; contentHash: string; editedAt: Date | null }[] = await delegate.findMany({ select: { id: true, contentHash: true, editedAt: true } });
+  const have = new Map(existing.map((r) => [r.id, r]));
+  const withHash = rows.map((r) => ({ ...r, contentHash: hash(r) }));
+  const fresh = withHash.filter((r) => !have.has(r.id));
+  const changed = withHash.filter((r) => have.has(r.id) && !have.get(r.id)!.editedAt && have.get(r.id)!.contentHash !== r.contentHash);
+  const kept = withHash.filter((r) => have.get(r.id)?.editedAt).length;
+  for (let i = 0; i < fresh.length; i += 500) await delegate.createMany({ data: fresh.slice(i, i + 500), skipDuplicates: true });
+  for (const r of changed) {
+    const { id, ...data } = r;
+    await delegate.update({ where: { id }, data });
+  }
+  console.log(`${model}: +${fresh.length} новых, ${changed.length} обновлено, ${kept} изменены администратором (не тронуты)`);
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+async function seedOrt() {
+  const problems = validateOrtContent();
+  if (problems.length) throw new Error(`Контент ОРТ не прошёл проверку:\n${problems.join("\n")}`);
+  await syncOrt("ortSubject", ORT_SUBJECTS.map((s) => subjectSchema.parse(s)));
+  await syncOrt("ortSection", ORT_SECTIONS.map((s) => sectionSchema.parse(s)));
+  await syncOrt("ortTopic", ORT_TOPICS.map((t) => topicSchema.parse(t)));
+  await syncOrt("ortPassage", ORT_PASSAGES.map((p) => passageSchema.parse(p)));
+  await syncOrt(
+    "ortLesson",
+    ORT_LESSONS.map((l) => {
+      const v = lessonSchema.parse(l);
+      return { ...v, body: json(v.body) };
+    }),
+  );
+  await syncOrt(
+    "ortQuestion",
+    ORT_QUESTIONS.map((q) => {
+      const v = questionSchema.parse(q);
+      return { ...v, langs: Object.keys(v.text).filter((k) => v.text[k as keyof typeof v.text]), text: json(v.text) };
+    }),
+  );
+  await syncOrt(
+    "ortTest",
+    ORT_TESTS.map((t) => {
+      const v = testSchema.parse(t);
+      const { descriptionRu, descriptionKy, parts, minutes, passPct, ...rest } = v;
+      return { ...rest, config: json({ descriptionRu, descriptionKy, parts, minutes, passPct }) };
+    }),
+  );
+}
+
 async function main() {
   await seedPresets();
   await seedCatalog();
+  await seedOrt();
 }
 
 main()
