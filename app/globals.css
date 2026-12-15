@@ -203,3 +203,28 @@ textarea {
   .break-inside-avoid { break-inside: avoid; }
   main { transform: none !important; opacity: 1 !important; }
 }
+
+/* Анимации: мягкое появление карточек и отклик на нажатие. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.card {
+  animation: card-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+a:active > .card,
+button:active > .card {
+  transform: scale(0.985);
+  transition: transform 0.12s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

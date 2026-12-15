@@ -54,6 +54,50 @@ model Device {
   ortAttempts        OrtAttempt[]
   ortPractice        OrtPractice[]
   topicMastery       TopicMastery[]
+  account            Account?
+  tokens             DeviceToken[]
+}
+
+/// Аккаунт ученика: вход по email и паролю. Данные принадлежат устройству deviceId,
+/// вход с другого устройства выдаёт дополнительный токен этого же устройства.
+model Account {
+  id           String   @id
+  email        String   @unique
+  /// scrypt$N$r$p$salt$hash — пароль в открытом виде не хранится.
+  passwordHash String
+  deviceId     String   @unique
+  device       Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// Дополнительные ключи доступа к данным устройства (вход с других устройств). Хранится только SHA-256.
+model DeviceToken {
+  id         String   @id
+  deviceId   String
+  device     Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  label      String?
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@index([deviceId])
+}
+
+/// Ограничение попыток входа (защита от подбора пароля).
+model AuthThrottle {
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
+}
+
+/// Сессии админ-панели. Хранится только SHA-256 токена.
+model AdminSession {
+  id        String   @id
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
 }
 
 /// Режим дня (A, B, C, D или пользовательский). deviceId = null — системный пресет из seed.
@@ -955,6 +999,8 @@ model StudentProfile {
   explainLang     String    @default("ru")
   taskLang        String    @default("ru")
   ortSubjects     Json      @default("[]")
+  /// Предметы, которые ученик выбрал для изучения. ["*"] — выбор не сделан (показываются все).
+  studySubjects   Json      @default("[\"*\"]")
   clientUpdatedAt DateTime  @default(now())
   serverUpdatedAt DateTime  @default(now()) @updatedAt
   deletedAt       DateTime?

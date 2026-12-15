@@ -9,9 +9,13 @@ import { bestSat, cppPlanPercent } from "@/lib/metrics";
 import { useNow } from "@/lib/client/hooks";
 import { SUBJECTS } from "@/lib/edu/catalog";
 import { subjectProgress } from "@/lib/edu/progress";
+import { useProfile } from "@/components/ort/common";
+import { isChosen, type StudySubjectId } from "@/lib/starter";
 
 export default function StudyHub() {
   const now = useNow(60_000);
+  const profile = useProfile();
+  const pick = (id: StudySubjectId) => isChosen(profile?.studySubjects, id);
   const data = useLiveQuery(async () => {
     const d = db();
     const [sat, cppP, cppT, words, lp, errors] = await Promise.all([
@@ -39,7 +43,21 @@ export default function StudyHub() {
     <div>
       <PageHeader title="Обучение" subtitle="FOCUS 1600 · программа" />
       <div className="px-4 grid grid-cols-1 gap-3 mt-3">
-        {SUBJECTS.map((s) => {
+        {pick("ort") && (
+          <Link href="/ort">
+          <Card className="p-4 flex items-center gap-4 relative overflow-hidden">
+            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl opacity-25 bg-[#10B981]" />
+            <div className="h-[72px] w-[72px] rounded-full bg-[#10B981]/15 flex items-center justify-center text-[30px] shrink-0">🇰🇬</div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[13px] font-semibold text-[#10B981]">ОРТ / ЖРТ · Кыргызстан</div>
+              <div className="text-[17px] font-bold">Подготовка к ОРТ</div>
+              <div className="text-[12px] text-muted">Диагностика 60 заданий, уроки, тесты, маршрут</div>
+            </div>
+            <ChevronRight className="text-muted" size={18} />
+          </Card>
+        </Link>
+        )}
+        {SUBJECTS.filter((s) => pick(s.id as StudySubjectId)).map((s) => {
           const p = data ? subjectProgress(s.id, data.lp) : null;
           return (
             <Link key={s.id} href={`/study/${s.id}`}>
@@ -64,20 +82,9 @@ export default function StudyHub() {
           );
         })}
 
-        <Link href="/ort">
-          <Card className="p-4 flex items-center gap-4 relative overflow-hidden">
-            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl opacity-25 bg-[#10B981]" />
-            <div className="h-[72px] w-[72px] rounded-full bg-[#10B981]/15 flex items-center justify-center text-[30px] shrink-0">🇰🇬</div>
-            <div className="flex-1 min-w-0">
-              <div className="text-[13px] font-semibold text-[#10B981]">ОРТ / ЖРТ · Кыргызстан</div>
-              <div className="text-[17px] font-bold">Подготовка к ОРТ</div>
-              <div className="text-[12px] text-muted">Диагностика 60 заданий, уроки, тесты, маршрут</div>
-            </div>
-            <ChevronRight className="text-muted" size={18} />
-          </Card>
-        </Link>
-
+        {(pick("sat") || pick("cpp")) && (
         <div className="grid grid-cols-2 gap-3">
+          {pick("sat") && (
           <Link href="/study/sat">
             <Card className="p-4 h-full">
               <BookOpenText className="text-[#8B5CF6]" size={22} />
@@ -85,18 +92,26 @@ export default function StudyHub() {
               <div className="text-[12px] text-muted">{data?.best ? `Лучший: ${data.best.total}` : "Начальный балл не определён"}</div>
             </Card>
           </Link>
+          )}
+          {pick("cpp") && (
           <Link href="/study/cpp">
             <Card className="p-4 h-full">
               <Code2 className="text-[#818CF8]" size={22} />
               <div className="font-bold mt-2">C++</div>
-              <div className="text-[12px] text-muted">План: {data?.cpp ?? 0}% · тема cin</div>
+              <div className="text-[12px] text-muted">План: {data?.cpp ?? 0}%</div>
             </Card>
           </Link>
+          )}
         </div>
+        )}
+
+        <Link href="/settings#subjects" className="text-center text-[13px] text-accent font-semibold py-1">
+          Изменить список предметов
+        </Link>
 
         <SectionTitle>Инструменты</SectionTitle>
         <div className="grid grid-cols-2 gap-3 -mt-1">
-          <Tool href="/study/vocab" icon={<Languages size={22} className="text-[#22D3EE]" />} title="Словарь" text={`${data?.due ?? 0} к повторению · ${data?.learned ?? 0}/${data?.words ?? 0} выучено`} />
+          {(pick("english") || pick("turkish") || pick("chinese") || pick("sat")) && <Tool href="/study/vocab" icon={<Languages size={22} className="text-[#22D3EE]" />} title="Словарь" text={`${data?.due ?? 0} к повторению · ${data?.learned ?? 0}/${data?.words ?? 0} выучено`} />}
           <Tool href="/study/errors" icon={<TriangleAlert size={22} className="text-[#F87171]" />} title="Журнал ошибок" text={data?.errorsDue ? `${data.errorsDue} к повторению` : "На сегодня всё"} />
           <Tool href="/study/talk" icon={<MessagesSquare size={22} className="text-[#34D399]" />} title="Разговор" text="Диалоги, голос, ChatGPT" />
           <Tool href="/study/math-tools" icon={<Calculator size={22} className="text-[#6366F1]" />} title="Математика" text="Формулы, графики, Desmos" />

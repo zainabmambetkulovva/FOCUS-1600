@@ -8,6 +8,8 @@ import { getProfile, loadCatalog, type OrtCatalog } from "@/lib/client/ort";
 import { STATUS_LABEL, type MasteryStatus } from "@/lib/ort/mastery";
 import type { StudentProfile, TopicMasteryRecord } from "@/lib/types";
 import type { UiLang } from "@/lib/ort/types";
+import { getAccount } from "@/lib/client/auth";
+import { ADMIN_EMAIL_SHA256 } from "@/lib/admin-id";
 
 export function useCatalog() {
   const [state, setState] = useState<{ catalog: OrtCatalog | null; offline: boolean; loading: boolean }>({ catalog: null, offline: false, loading: true });
@@ -68,4 +70,21 @@ export function fmtClock(ms: number) {
   const m = Math.floor((s % 3600) / 60);
   const ss = s % 60;
   return `${h ? `${h}:` : ""}${String(m).padStart(h ? 2 : 1, "0")}:${String(ss).padStart(2, "0")}`;
+}
+
+/** Владелец (администратор) — по SHA-256 email аккаунта. Только для показа ссылки: права проверяет сервер. */
+export function useIsOwner(): boolean {
+  const account = useLiveQuery(async () => (await getAccount()) ?? null, []);
+  const [owner, setOwner] = useState(false);
+  useEffect(() => {
+    if (!account?.email || !crypto?.subtle) {
+      setOwner(false);
+      return;
+    }
+    void crypto.subtle.digest("SHA-256", new TextEncoder().encode(account.email.toLowerCase())).then((buf) => {
+      const hex = Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+      setOwner(hex === ADMIN_EMAIL_SHA256);
+    });
+  }, [account?.email]);
+  return owner;
 }

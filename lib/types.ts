@@ -313,6 +313,8 @@ export interface StudentProfile extends BaseRecord {
   taskLang: "ru" | "ky";
   /** Выбранные предметные тесты ОРТ (id направлений kind = subject). */
   ortSubjects: string[];
+  /** Предметы для изучения (см. lib/starter.ts). ["*"] — выбор не сделан, показываются все. */
+  studySubjects: string[];
 }
 
 export interface OrtAttemptRecord extends BaseRecord {

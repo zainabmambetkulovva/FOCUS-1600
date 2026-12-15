@@ -7,15 +7,16 @@ import { Notice, useCatalog, useProfile } from "@/components/ort/common";
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
 import { saveProfile, tr } from "@/lib/client/ort";
+import { getAccount } from "@/lib/client/auth";
 import { bestSat } from "@/lib/metrics";
 import { t } from "@/lib/ort/i18n";
 import type { StudentProfile } from "@/lib/types";
 import type { UiLang } from "@/lib/ort/types";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function ProfilePage() {
   const profile = useProfile();
+  const account = useLiveQuery(async () => (await getAccount()) ?? null, []);
   const { catalog } = useCatalog();
   const toast = useToast();
   const [form, setForm] = useState<StudentProfile | null>(null);
@@ -29,17 +30,16 @@ export default function ProfilePage() {
   }, []);
 
   const lang: UiLang = form?.uiLang ?? "ru";
-  if (!form) return <div><BackHeader title={t(lang, "profile")} href="/ort" /></div>;
+  if (!form) return <div><BackHeader title={t(lang, "profile")} href="/settings" /></div>;
   const set = (k: keyof StudentProfile, v: unknown) => setForm({ ...form, [k]: v });
   const toggleIn = (k: "directions" | "ortSubjects", v: string) => set(k, form[k].includes(v) ? form[k].filter((x) => x !== v) : [...form[k], v]);
-  const emailBad = !!form.email && !EMAIL_RE.test(form.email);
   const ky = lang === "ky";
 
   return (
     <div className="pb-10">
-      <BackHeader title={t(lang, "profile")} sub={t(lang, "ort")} href="/ort" />
+      <BackHeader title={t(lang, "profile")} sub={ky ? "Аккаунт" : "Аккаунт"} href="/settings" />
       <div className="px-4 mt-3">
-        <Notice>{ky ? "Каттоо маалыматтары: пароль керек эмес, кирүү ушул түзмөктүн ачкычы аркылуу. Профиль сиздин ачкычыңыз менен гана базага шайкештелет. Башка колдонуучулар аны көрбөйт; админ-панелде жеке маалыматтар жок." : "Данные регистрации: пароль не нужен, вход по ключу этого устройства. Профиль синхронизируется в базу только под вашим ключом. Другие пользователи его не видят; в админ-панели личных данных нет."}</Notice>
+        <Notice>{ky ? "Профиль сиздин аккаунтуңузда сакталат жана башка колдонуучуларга көрүнбөйт. Предметтерди жана сырсөздү «Жөндөөлөрдөн» өзгөртүңүз." : "Профиль хранится в вашем аккаунте и не виден другим ученикам. Предметы и пароль меняются в «Настройках»."}</Notice>
 
         <SectionTitle>{ky ? "Жалпы профиль" : "Общий профиль"}</SectionTitle>
         <Card className="p-4 -mt-1 grid grid-cols-2 gap-3 text-center">
@@ -61,7 +61,7 @@ export default function ProfilePage() {
         <Field label={ky ? "Туулган күнү" : "Дата рождения"}><input className="field" type="date" value={form.birthDate ?? ""} onChange={(e) => set("birthDate", e.target.value || null)} /></Field>
         <Field label={ky ? "Мектеп" : "Школа"}><input className="field" maxLength={200} value={form.school} onChange={(e) => set("school", e.target.value)} /></Field>
         <Field label={ky ? "Класс" : "Класс"}><input className="field" maxLength={20} value={form.grade} onChange={(e) => set("grade", e.target.value)} inputMode="numeric" /></Field>
-        <Field label="Email" hint={emailBad ? (ky ? "Email туура эмес" : "Неверный email") : undefined}><input className="field" type="email" maxLength={200} value={form.email} onChange={(e) => set("email", e.target.value.trim())} autoComplete="email" /></Field>
+        <Field label={ky ? "Email (кирүү үчүн)" : "Email (для входа)"}><input className="field opacity-70" type="email" value={account?.email ?? form.email} readOnly /></Field>
 
         <SectionTitle>{ky ? "Даярдык багыты" : "Направление подготовки"}</SectionTitle>
         <Card className="p-4 -mt-1 grid gap-3">
@@ -92,7 +92,6 @@ export default function ProfilePage() {
           variant="primary"
           size="lg"
           className="w-full mt-6"
-          disabled={emailBad}
           onClick={async () => {
             await saveProfile(form);
             toast({ text: t(form.uiLang, "saved"), kind: "success" });

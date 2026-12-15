@@ -41,18 +41,34 @@ export class HttpError extends Error {
   }
 }
 
-/** Возвращает deviceId проверенного устройства или бросает HttpError(401). */
-export async function requireDevice(req: Request): Promise<string> {
+/**
+ * Проверяет ключ: основной секрет устройства или токен входа по email/паролю (DeviceToken).
+ * Возвращает deviceId и id токена (null — основной ключ устройства).
+ */
+export async function requireDeviceAuth(req: Request): Promise<{ deviceId: string; tokenId: string | null }> {
   const creds = parseAuthHeader(req.headers.get("authorization"));
   if (!creds) throw new HttpError(401, "Нет ключа устройства");
+  const hash = hashSecret(creds.secret);
   const device = await prisma.device.findUnique({ where: { id: creds.deviceId }, select: { id: true, secretHash: true, lastSeenAt: true } });
-  if (!device || !safeEqualHex(device.secretHash, hashSecret(creds.secret))) {
-    throw new HttpError(401, "Неверный ключ устройства");
+  if (!device) throw new HttpError(401, "Неверный ключ устройства");
+  let tokenId: string | null = null;
+  if (!safeEqualHex(device.secretHash, hash)) {
+    const token = await prisma.deviceToken.findUnique({ where: { tokenHash: hash }, select: { id: true, deviceId: true, lastUsedAt: true } });
+    if (!token || token.deviceId !== device.id) throw new HttpError(401, "Неверный ключ устройства");
+    tokenId = token.id;
+    if (Date.now() - token.lastUsedAt.getTime() > 5 * 60_000) {
+      await prisma.deviceToken.update({ where: { id: token.id }, data: { lastUsedAt: new Date() } }).catch(() => undefined);
+    }
   }
   if (Date.now() - device.lastSeenAt.getTime() > 5 * 60_000) {
     await prisma.device.update({ where: { id: device.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
   }
-  return device.id;
+  return { deviceId: device.id, tokenId };
+}
+
+/** Возвращает deviceId проверенного устройства или бросает HttpError(401). */
+export async function requireDevice(req: Request): Promise<string> {
+  return (await requireDeviceAuth(req)).deviceId;
 }
 
 export function jsonError(e: unknown): NextResponse {

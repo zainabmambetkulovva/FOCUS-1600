@@ -158,6 +158,7 @@ export const ENTITY_SPECS = {
     fields: {
       firstName: s(80), lastName: s(80), birthDate: sn(10), school: s(200), grade: s(20), email: s(200),
       directions: j(), uiLang: s(5), explainLang: s(5), taskLang: s(5), ortSubjects: j(),
+      studySubjects: { type: "json", def: ["*"] },
     },
   },
   ortAttempt: {
