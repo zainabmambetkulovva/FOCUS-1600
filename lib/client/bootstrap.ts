@@ -83,6 +83,7 @@ export async function resetProgressEverywhere() {
     d.vocabularyReview, d.vocabularyWord, d.taskCompletion, d.dailyTask, d.dailyPlan, d.studySession,
     d.errorJournal, d.satResult, d.satTopic, d.cppProgress, d.cppTopic, d.habitLog, d.outbox,
     d.lessonProgress, d.assessmentAttempt, d.exerciseAttempt, d.skillProgress, d.weeklyReport,
+    d.ortAttempt, d.ortPractice, d.topicMastery,
   ];
   await d.transaction("rw", tables, async () => {
     for (const t of tables) await t.clear();

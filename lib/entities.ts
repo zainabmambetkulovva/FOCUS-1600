@@ -153,6 +153,36 @@ export const ENTITY_SPECS = {
     model: "habitLog",
     fields: { habitId: s(100), date: s(10), status: s(20) },
   },
+  studentProfile: {
+    model: "studentProfile",
+    fields: {
+      firstName: s(80), lastName: s(80), birthDate: sn(10), school: s(200), grade: s(20), email: s(200),
+      directions: j(), uiLang: s(5), explainLang: s(5), taskLang: s(5), ortSubjects: j(),
+    },
+  },
+  ortAttempt: {
+    model: "ortAttempt",
+    /** Пишет только сервер (проверка ответов на сервере): операции клиента отклоняются. */
+    serverOnly: true,
+    fields: {
+      testId: s(120), kind: s(30), subjectId: sn(80), lang: s(5), status: s(20), questionIds: j(), answers: j(),
+      startedAt: d(), deadlineAt: d(true), finishedAt: d(true), durationSec: i(true), total: i(), correct: i(),
+      scorePct: i(true), report: j(), review: j(),
+    },
+  },
+  ortPractice: {
+    model: "ortPractice",
+    fields: {
+      topicId: s(80), lessonId: sn(80), itemId: s(120), correct: b(), difficulty: i(), hintUsed: b(), attempt: i(), at: d(), date: s(10),
+    },
+  },
+  topicMastery: {
+    model: "topicMastery",
+    fields: {
+      topicId: s(80), subjectId: s(80), mastery: i(), evidence: i(), status: s(20), lastSuccessAt: d(true),
+      lastActivityAt: d(true), reviewStage: i(), nextReviewAt: d(true),
+    },
+  },
   settings: {
     model: "settings",
     fields: {
@@ -161,7 +191,7 @@ export const ENTITY_SPECS = {
       dailyStudyGoalMinutes: i(), weekdayModes: j(),
     },
   },
-} as const satisfies Record<string, { model: string; fields: Record<string, FieldSpec> }>;
+} as const satisfies Record<string, { model: string; serverOnly?: boolean; fields: Record<string, FieldSpec> }>;
 
 export type EntityName = keyof typeof ENTITY_SPECS;
 
@@ -188,13 +218,22 @@ export const ENTITY_ORDER: EntityName[] = [
   "weeklyReport",
   "habit",
   "habitLog",
+  "studentProfile",
+  "ortAttempt",
+  "ortPractice",
+  "topicMastery",
 ];
+
+/** Сущность записывает только сервер (клиент получает её при синхронизации). */
+export function isServerOnly(entity: EntityName): boolean {
+  return "serverOnly" in ENTITY_SPECS[entity] && (ENTITY_SPECS[entity] as { serverOnly?: boolean }).serverOnly === true;
+}
 
 /** Устаревшие имена сущностей от старых версий клиента (кеш PWA) → актуальные. */
 export const LEGACY_ENTITY: Record<string, EntityName> = { satError: "errorJournal" };
 
 /** JSON-поля, которым разрешён больший объём (отчёт недели, ответы теста). */
-export const LARGE_JSON_FIELDS = new Set(["data", "answers"]);
+export const LARGE_JSON_FIELDS = new Set(["data", "answers", "review", "report"]);
 
 export function isEntityName(v: unknown): v is EntityName {
   return typeof v === "string" && v in ENTITY_SPECS;

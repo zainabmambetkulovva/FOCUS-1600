@@ -1,7 +1,7 @@
 "use client";
 import { db, table } from "./db";
 import { live, putMany } from "./store";
-import { ENTITY_ORDER, ENTITY_SPECS, type EntityName } from "../entities";
+import { ENTITY_ORDER, ENTITY_SPECS, isServerOnly, type EntityName } from "../entities";
 import type { EntityTypes } from "../types";
 import { dateKey, spanMinutes } from "../time";
 import { productiveMinutesByDate, studyMinutesByDate } from "../metrics";
@@ -152,6 +152,7 @@ export async function importBackup(obj: unknown, deviceId: string) {
   let count = 0;
   const data = remapDayIds(root.data, deviceId);
   for (const entity of ENTITY_ORDER) {
+    if (isServerOnly(entity)) continue; // попытки ОРТ проверяет и хранит сервер — из файла их не восстановить
     const rows = data[entity];
     if (!Array.isArray(rows)) continue;
     const fields = Object.keys(ENTITY_SPECS[entity].fields);

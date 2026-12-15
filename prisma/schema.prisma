@@ -50,6 +50,10 @@ model Device {
   skillProgress      SkillProgress[]
   weeklyReports      WeeklyReport[]
   learningSettings   LearningSettings?
+  studentProfile     StudentProfile?
+  ortAttempts        OrtAttempt[]
+  ortPractice        OrtPractice[]
+  topicMastery       TopicMastery[]
 }
 
 /// Режим дня (A, B, C, D или пользовательский). deviceId = null — системный пресет из seed.
@@ -765,4 +769,268 @@ model LearningSettings {
   deletedAt       DateTime?
 
   @@index([serverUpdatedAt])
+}
+
+/**
+ * ================= ОРТ / ЖРТ =================
+ */
+/**
+ * Каталог (без deviceId) — общий контент, им управляет администратор. origin: seed | admin.
+ * Записи, изменённые администратором (editedAt != null), seed не перезаписывает.
+ */
+
+/// Направление: основной тест, тест по государственному языку, предметный тест.
+model OrtSubject {
+  id            String    @id
+  kind          String // main | state | subject
+  titleRu       String
+  titleKy       String
+  descriptionRu String    @default("")
+  descriptionKy String    @default("")
+  icon          String    @default("")
+  color         String    @default("#8B5CF6")
+  langs         String[]
+  sortOrder     Int       @default(0)
+  published     Boolean   @default(true)
+  origin        String    @default("seed")
+  editedAt      DateTime?
+  contentHash   String    @default("")
+  updatedAt     DateTime  @updatedAt
+
+  sections OrtSection[]
+  topics   OrtTopic[]
+}
+
+model OrtSection {
+  id            String     @id
+  subjectId     String
+  subject       OrtSubject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  titleRu       String
+  titleKy       String
+  descriptionRu String     @default("")
+  descriptionKy String     @default("")
+  sortOrder     Int        @default(0)
+  published     Boolean    @default(true)
+  origin        String     @default("seed")
+  editedAt      DateTime?
+  contentHash   String     @default("")
+  updatedAt     DateTime   @updatedAt
+
+  topics OrtTopic[]
+
+  @@index([subjectId, sortOrder])
+}
+
+model OrtTopic {
+  id            String     @id
+  subjectId     String
+  subject       OrtSubject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  sectionId     String
+  section       OrtSection @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  titleRu       String
+  titleKy       String
+  descriptionRu String     @default("")
+  descriptionKy String     @default("")
+  prerequisites String[]
+  sortOrder     Int        @default(0)
+  published     Boolean    @default(true)
+  origin        String     @default("seed")
+  editedAt      DateTime?
+  contentHash   String     @default("")
+  updatedAt     DateTime   @updatedAt
+
+  lessons   OrtLesson[]
+  questions OrtQuestion[]
+
+  @@index([sectionId, sortOrder])
+}
+
+/// Урок темы. body: { ru?: LessonBody, ky?: LessonBody } — см. lib/ort/types.ts.
+model OrtLesson {
+  id          String    @id
+  topicId     String
+  topic       OrtTopic  @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  titleRu     String
+  titleKy     String
+  body        Json
+  starter     Boolean   @default(false)
+  minutes     Int       @default(30)
+  sortOrder   Int       @default(0)
+  published   Boolean   @default(true)
+  origin      String    @default("seed")
+  editedAt    DateTime?
+  contentHash String    @default("")
+  updatedAt   DateTime  @updatedAt
+
+  @@index([topicId, sortOrder])
+}
+
+/// Общий текст для заданий раздела «Чтение и понимание».
+model OrtPassage {
+  id          String    @id
+  subjectId   String
+  lang        String
+  title       String    @default("")
+  text        String
+  source      String    @default("focus")
+  sourceNote  String    @default("")
+  published   Boolean   @default(true)
+  origin      String    @default("seed")
+  editedAt    DateTime?
+  contentHash String    @default("")
+  updatedAt   DateTime  @updatedAt
+}
+
+/// Задание теста. Правильный ответ и объяснение отдаются клиенту только после завершения попытки.
+model OrtQuestion {
+  id          String    @id
+  subjectId   String
+  sectionId   String
+  topicId     String
+  topic       OrtTopic  @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  passageId   String?
+  langs       String[]
+  text        Json
+  correct     Int
+  difficulty  Int
+  source      String // official | focus
+  sourceNote  String    @default("")
+  published   Boolean   @default(true)
+  origin      String    @default("seed")
+  editedAt    DateTime?
+  contentHash String    @default("")
+  updatedAt   DateTime  @updatedAt
+
+  @@index([topicId])
+  @@index([sectionId])
+  @@index([subjectId])
+}
+
+/// Тест: диагностика, тематический, по разделу, по предмету, пробный экзамен. config: { parts, minutes, ... }.
+model OrtTest {
+  id          String    @id
+  kind        String
+  subjectId   String?
+  titleRu     String
+  titleKy     String
+  config      Json
+  verified    Boolean   @default(false)
+  year        Int?
+  sourceNote  String    @default("")
+  published   Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  origin      String    @default("seed")
+  editedAt    DateTime?
+  contentHash String    @default("")
+  updatedAt   DateTime  @updatedAt
+}
+
+/// Изображение или схема для уроков (хранится в базе, до 1 МБ).
+model OrtAsset {
+  id        String   @id
+  mime      String
+  data      Bytes
+  size      Int
+  caption   String   @default("")
+  createdAt DateTime @default(now())
+}
+
+/**
+ * Данные ученика (по устройству, синхронизируются).
+ */
+
+/// Профиль ученика и языковые настройки ОРТ. Одна запись на устройство.
+model StudentProfile {
+  id              String    @id
+  deviceId        String    @unique
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  firstName       String    @default("")
+  lastName        String    @default("")
+  birthDate       String?
+  school          String    @default("")
+  grade           String    @default("")
+  email           String    @default("")
+  directions      Json      @default("[]")
+  uiLang          String    @default("ru")
+  explainLang     String    @default("ru")
+  taskLang        String    @default("ru")
+  ortSubjects     Json      @default("[]")
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, serverUpdatedAt])
+}
+
+/// Попытка теста ОРТ. Пишет только сервер (проверка ответов на сервере); клиент получает её синхронизацией.
+model OrtAttempt {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  testId          String
+  kind            String
+  subjectId       String?
+  lang            String
+  status          String // in_progress | finished
+  questionIds     Json
+  answers         Json      @default("[]")
+  startedAt       DateTime
+  deadlineAt      DateTime?
+  finishedAt      DateTime?
+  durationSec     Int?
+  total           Int       @default(0)
+  correct         Int       @default(0)
+  scorePct        Int?
+  report          Json?
+  review          Json?
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, serverUpdatedAt])
+  @@index([deviceId, testId])
+}
+
+/// Ответ на упражнение урока (тренировка): данные для расчёта освоения темы.
+model OrtPractice {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  topicId         String
+  lessonId        String?
+  itemId          String
+  correct         Boolean
+  difficulty      Int
+  hintUsed        Boolean   @default(false)
+  attempt         Int       @default(1)
+  at              DateTime
+  date            String
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@index([deviceId, serverUpdatedAt])
+  @@index([deviceId, topicId])
+}
+
+/// Освоение темы 0–100 (рассчитывается на устройстве из попыток и упражнений) и график повторения.
+model TopicMastery {
+  id              String    @id
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  topicId         String
+  subjectId       String
+  mastery         Int
+  evidence        Int
+  status          String
+  lastSuccessAt   DateTime?
+  lastActivityAt  DateTime?
+  reviewStage     Int       @default(0)
+  nextReviewAt    DateTime?
+  clientUpdatedAt DateTime  @default(now())
+  serverUpdatedAt DateTime  @default(now()) @updatedAt
+  deletedAt       DateTime?
+
+  @@unique([deviceId, topicId])
+  @@index([deviceId, serverUpdatedAt])
 }
