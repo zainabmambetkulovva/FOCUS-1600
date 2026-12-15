@@ -64,6 +64,19 @@ export default function StudyHub() {
           );
         })}
 
+        <Link href="/ort">
+          <Card className="p-4 flex items-center gap-4 relative overflow-hidden">
+            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl opacity-25 bg-[#10B981]" />
+            <div className="h-[72px] w-[72px] rounded-full bg-[#10B981]/15 flex items-center justify-center text-[30px] shrink-0">🇰🇬</div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[13px] font-semibold text-[#10B981]">ОРТ / ЖРТ · Кыргызстан</div>
+              <div className="text-[17px] font-bold">Подготовка к ОРТ</div>
+              <div className="text-[12px] text-muted">Диагностика 60 заданий, уроки, тесты, маршрут</div>
+            </div>
+            <ChevronRight className="text-muted" size={18} />
+          </Card>
+        </Link>
+
         <div className="grid grid-cols-2 gap-3">
           <Link href="/study/sat">
             <Card className="p-4 h-full">

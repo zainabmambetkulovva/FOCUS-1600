@@ -50,7 +50,8 @@ function Shell({ children }: { children: ReactNode }) {
 
   if (!ready) return <Splash />;
 
-  const hideNav = pathname?.startsWith("/focus");
+  // Полноэкранные режимы: фокус-таймер и прохождение теста ОРТ (у теста своя нижняя панель).
+  const hideNav = pathname?.startsWith("/focus") || pathname?.startsWith("/ort/test");
   return (
     <>
       <ThemeSync />
