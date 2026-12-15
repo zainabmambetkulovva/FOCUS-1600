@@ -196,7 +196,11 @@ function groupPassages(rows: BankRow[]): BankRow[] {
       continue;
     }
     const group = rows.filter((x) => x.passageId === r.passageId).sort((a, b) => a.id.localeCompare(b.id));
-    for (const g of group) if (!done.has(g.id)) (out.push(g), done.add(g.id));
+    for (const g of group) {
+      if (done.has(g.id)) continue;
+      out.push(g);
+      done.add(g.id);
+    }
   }
   return out;
 }

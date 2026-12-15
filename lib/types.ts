@@ -321,7 +321,7 @@ export interface OrtAttemptRecord extends BaseRecord {
   subjectId: string | null;
   lang: string;
   status: "in_progress" | "finished";
-  questionIds: string[];
+  questionIds: { id: string; lang: string; p: number }[];
   answers: import("./ort/types").OrtAnswer[];
   startedAt: number;
   deadlineAt: number | null;

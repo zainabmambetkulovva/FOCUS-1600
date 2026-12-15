@@ -589,7 +589,7 @@ export async function upgradeLegacyTemplates(): Promise<string[]> {
 /* ---------- Сводки ---------- */
 
 export function subjectTitle(id: string): string {
-  return getSubject(id)?.titleRu ?? (id === "cpp" ? "C++" : id);
+  return getSubject(id)?.titleRu ?? (id === "cpp" ? "C++" : id === "ort" ? "ОРТ" : id);
 }
 
 export { expectedText };
