@@ -1,7 +1,7 @@
 "use client";
 /**
- * Админ-панель контента ОРТ. Доступ — по секрету ORT_ADMIN_SECRET (задаётся в переменных окружения Vercel).
- * Секрет хранится только в этой вкладке (sessionStorage). Все изменения проверяются на сервере по тем же схемам, что и seed.
+ * Админ-панель контента ОРТ. Вход — только владелец (email и пароль проверяются на сервере).
+ * Токен сессии (12 часов) хранится только в этой вкладке (sessionStorage). Все изменения проверяются на сервере по тем же схемам, что и seed.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, Plus, Save, Upload } from "lucide-react";
@@ -12,10 +12,10 @@ import { Notice } from "@/components/ort/common";
 type Entity = "summary" | "question" | "lesson" | "test" | "topic" | "section" | "subject" | "passage" | "asset";
 interface Item { data: Record<string, unknown>; meta: { origin: string; editedAt: number | null } }
 
-const KEY = "ort:admin-secret";
+const KEY = "ort:admin-token";
 
 async function call<T>(secret: string, method: "GET" | "POST", query: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api/ort/admin${query}`, { method, headers: { "Content-Type": "application/json", "X-Admin-Secret": secret }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+  const res = await fetch(`/api/ort/admin${query}`, { method, headers: { "Content-Type": "application/json", "X-Admin-Token": secret }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((json as { error?: string }).error ?? `Ошибка ${res.status}`);
   return json as T;
@@ -41,41 +41,67 @@ const TABS: { value: Entity; label: string }[] = [
 
 export default function AdminPage() {
   const [secret, setSecret] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Entity>("summary");
   useEffect(() => {
     const s = sessionStorage.getItem(KEY);
-    if (s) setSecret(s);
+    if (!s) return;
+    call(s, "GET", "?entity=summary").then(
+      () => {
+        setSecret(s);
+        setOk(true);
+      },
+      () => sessionStorage.removeItem(KEY),
+    );
   }, []);
 
   const login = async () => {
     setError(null);
+    setBusy(true);
     try {
-      await call(secret, "GET", "?entity=summary");
-      sessionStorage.setItem(KEY, secret);
+      const res = await fetch("/api/ort/admin?login=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }), cache: "no-store" });
+      const json = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
+      if (!res.ok || !json.token) throw new Error(json.error ?? `Ошибка ${res.status}`);
+      sessionStorage.setItem(KEY, json.token);
+      setSecret(json.token);
+      setPassword("");
       setOk(true);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const logout = async () => {
+    await call(secret, "POST", "", { action: "logout" }).catch(() => undefined);
+    sessionStorage.removeItem(KEY);
+    setSecret("");
+    setOk(false);
   };
 
   if (!ok)
     return (
       <div className="pb-10">
         <BackHeader title="Контент ОРТ" sub="Админ-панель" href="/ort" />
-        <div className="px-4 mt-4 grid gap-3">
-          <Notice>Вход по секрету администратора (переменная окружения ORT_ADMIN_SECRET, не короче 16 символов). Админ-панель управляет только учебным контентом — данных учеников здесь нет.</Notice>
-          <Field label="Секрет администратора"><input className="field" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="current-password" /></Field>
+        <form className="px-4 mt-4 grid gap-1" onSubmit={(e) => { e.preventDefault(); void login(); }}>
+          <Notice>Вход только для администратора. Админ-панель управляет учебным контентом — личных данных учеников здесь нет.</Notice>
+          <div className="h-3" />
+          <Field label="Email"><input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></Field>
+          <Field label="Пароль"><input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
           {error && <Notice tone="warn">{error}</Notice>}
-          <Button variant="primary" onClick={login} disabled={secret.length < 16}>Войти</Button>
-        </div>
+          <Button type="submit" variant="primary" disabled={busy || !email || !password}>{busy ? "Проверка…" : "Войти"}</Button>
+        </form>
       </div>
     );
 
   return (
     <div className="pb-16">
-      <BackHeader title="Контент ОРТ" sub="Админ-панель" href="/ort" right={<Button size="sm" variant="ghost" onClick={() => { sessionStorage.removeItem(KEY); setOk(false); }}>Выйти</Button>} />
+      <BackHeader title="Контент ОРТ" sub="Админ-панель" href="/ort" right={<Button size="sm" variant="ghost" onClick={logout}>Выйти</Button>} />
       <div className="px-4 mt-3">
         <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1">
           {TABS.map((x) => (

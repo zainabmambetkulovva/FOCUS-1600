@@ -7,8 +7,10 @@ import { ToastProvider, useToast } from "./ui";
 import { bootstrap } from "@/lib/client/bootstrap";
 import { useSettings } from "@/lib/client/hooks";
 import { registerServiceWorker, onSwUpdate, applySwUpdate } from "@/lib/client/sw";
-import { Registration, REG_SKIP_KEY } from "./Registration";
+import { useLiveQuery } from "dexie-react-hooks";
+import { AuthScreen } from "./Registration";
 import { useProfile } from "./ort/common";
+import { getAccount, refreshAccount } from "@/lib/client/auth";
 
 /**
  * Клиентская оболочка. Сервер отдаёт одинаковую заставку, а данные (IndexedDB)
@@ -56,31 +58,18 @@ function Shell({ children }: { children: ReactNode }) {
 
 function Ready({ children, pathname }: { children: ReactNode; pathname: string | null }) {
   const profile = useProfile();
-  const [skipped, setSkipped] = useState(() => {
-    try {
-      return localStorage.getItem(REG_SKIP_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  if (profile === undefined) return <Splash />;
-  // Регистрация при первом запуске (админ-панель ОРТ открывается без неё).
-  const needsRegistration = !profile.firstName.trim() && !skipped && !pathname?.startsWith("/ort/admin");
-  if (needsRegistration) {
+  const account = useLiveQuery(async () => (await getAccount()) ?? null, []);
+  useEffect(() => {
+    void refreshAccount();
+  }, []);
+  if (profile === undefined || account === undefined) return <Splash />;
+  // Вход обязателен; админ-панель ОРТ открывается отдельно (свой вход).
+  if (!account && !pathname?.startsWith("/ort/admin")) {
     return (
       <>
         <ThemeSync />
-        <Registration
-          profile={profile}
-          onSkip={() => {
-            try {
-              localStorage.setItem(REG_SKIP_KEY, "1");
-            } catch {
-              /* ignore */
-            }
-            setSkipped(true);
-          }}
-        />
+        <StatusBarShade />
+        <AuthScreen profile={profile} />
       </>
     );
   }
@@ -90,12 +79,18 @@ function Ready({ children, pathname }: { children: ReactNode; pathname: string |
   return (
     <>
       <ThemeSync />
+      <StatusBarShade />
       <motion.main key={pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} className={hideNav ? "" : "pb-nav"}>
         <div className="mx-auto max-w-lg">{children}</div>
       </motion.main>
       {!hideNav && <BottomNav />}
     </>
   );
+}
+
+/** Подложка под строкой состояния iPhone: при прокрутке контент не наезжает на время и значки. */
+function StatusBarShade() {
+  return <div aria-hidden className="fixed top-0 inset-x-0 z-50 pointer-events-none bg-[var(--bg)]" style={{ height: "env(safe-area-inset-top)" }} />;
 }
 
 function Splash() {

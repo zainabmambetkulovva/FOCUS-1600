@@ -22,6 +22,10 @@ export async function GET(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const deviceId = await requireDevice(req);
+    // Данные аккаунта не удаляются этим запросом (например, при входе с другого устройства).
+    if (await prisma.account.findUnique({ where: { deviceId }, select: { id: true } })) {
+      return NextResponse.json({ error: "Устройство привязано к аккаунту — удаление отклонено" }, { status: 409, headers: noStore });
+    }
     await prisma.device.delete({ where: { id: deviceId } });
     return NextResponse.json({ ok: true }, { headers: noStore });
   } catch (e) {

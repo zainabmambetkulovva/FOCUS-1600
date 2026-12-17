@@ -27,9 +27,15 @@ import {
   Trash2,
   Upload,
   UserRound,
+  Mail,
+  LogOut,
+  ShieldCheck,
   Volume2,
 } from "lucide-react";
-import { useProfile } from "@/components/ort/common";
+import { useIsOwner, useProfile } from "@/components/ort/common";
+import { changeAccountPassword, getAccount, logoutAccount } from "@/lib/client/auth";
+import { saveProfile } from "@/lib/client/ort";
+import { STUDY_SUBJECT_IDS, STUDY_SUBJECT_META, chosenSubjects, type StudySubjectId } from "@/lib/starter";
 import { Button, Card, ConfirmSheet, Field, Group, PageHeader, Row, Segmented, SectionTitle, Sheet, Toggle, cn, useToast } from "@/components/ui";
 import { ModeSheet } from "@/components/ModeSheet";
 import { useNow, useSettings, useSyncState } from "@/lib/client/hooks";
@@ -69,17 +75,108 @@ export default function SettingsPage() {
 
 function ProfileSection() {
   const p = useProfile();
+  const account = useLiveQuery(async () => (await getAccount()) ?? null, []);
+  const owner = useIsOwner();
+  const toast = useToast();
+  const [pwOpen, setPwOpen] = useState(false);
+  const [outOpen, setOutOpen] = useState(false);
   const name = p ? `${p.firstName} ${p.lastName}`.trim() : "";
-  const sub = p ? [p.school, p.grade && `${p.grade} класс`, p.directions.map((d) => (d === "ort" ? "ОРТ" : "SAT")).join(" + ")].filter(Boolean).join(" · ") : "";
+  const sub = p ? [p.school, p.grade && `${p.grade} класс`].filter(Boolean).join(" · ") : "";
+  const chosen = chosenSubjects(p?.studySubjects);
+  const toggleSubject = async (id: StudySubjectId) => {
+    if (!p) return;
+    const cur = chosen ? [...chosen] : [...STUDY_SUBJECT_IDS];
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    if (next.length === 0) {
+      toast({ text: "Оставьте хотя бы один предмет", kind: "info" });
+      return;
+    }
+    const ordered = STUDY_SUBJECT_IDS.filter((x) => next.includes(x));
+    await saveProfile({ studySubjects: ordered, directions: ordered.filter((x) => x === "ort" || x === "sat") });
+  };
   return (
     <>
-      <SectionTitle>Профиль ученика</SectionTitle>
+      <SectionTitle>Аккаунт</SectionTitle>
       <Group>
         <Link href="/ort/profile" className="block">
-          <Row icon={<UserRound size={17} />} title={name || "Не зарегистрирован"} subtitle={sub || "Имя, школа, класс, email, направление"} />
+          <Row icon={<UserRound size={17} />} title={name || "Профиль ученика"} subtitle={sub || "Имя, школа, класс, дата рождения"} />
         </Link>
+        <Row icon={<Mail size={17} />} title={account?.email ?? "—"} subtitle="Email для входа" />
+        <Row icon={<KeyRound size={17} />} title="Сменить пароль" onClick={() => setPwOpen(true)} />
+        {owner && (
+          <Link href="/ort/admin" className="block">
+            <Row icon={<ShieldCheck size={17} />} title="Админ-панель" subtitle="Контент ОРТ (только для администратора)" />
+          </Link>
+        )}
+        <Row icon={<LogOut size={17} />} title="Выйти из аккаунта" danger onClick={() => setOutOpen(true)} />
       </Group>
+
+      <div id="subjects" className="scroll-mt-20">
+        <SectionTitle>Мои предметы</SectionTitle>
+        <Group>
+          {STUDY_SUBJECT_IDS.map((id) => (
+            <div key={id} className="flex items-center gap-3 px-4 py-3">
+              <span className="text-[20px] w-8 text-center">{STUDY_SUBJECT_META[id].icon}</span>
+              <span className="flex-1 text-[15px]">{STUDY_SUBJECT_META[id].titleRu}</span>
+              <Toggle checked={chosen === null || chosen.has(id)} onChange={() => void toggleSubject(id)} label={STUDY_SUBJECT_META[id].titleRu} />
+            </div>
+          ))}
+        </Group>
+        <p className="text-[12px] text-faint px-2 mt-2">Невыбранные предметы скрываются в «Обучении» и на главном экране. Прогресс по ним сохраняется.</p>
+      </div>
+
+      <PasswordSheet open={pwOpen} onClose={() => setPwOpen(false)} />
+      <ConfirmSheet
+        open={outOpen}
+        onClose={() => setOutOpen(false)}
+        title="Выйти из аккаунта?"
+        text="Данные останутся в аккаунте на сервере. С этого устройства они будут удалены; чтобы вернуться, войдите по email и паролю."
+        confirmLabel="Выйти"
+        onConfirm={async () => {
+          try {
+            await logoutAccount();
+            window.location.replace("/");
+          } catch (e) {
+            toast({ text: e instanceof Error ? e.message : "Не удалось выйти", kind: "error" });
+          }
+        }}
+      />
     </>
+  );
+}
+
+function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  return (
+    <Sheet open={open} onClose={onClose} title="Смена пароля">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          try {
+            await changeAccountPassword(cur, next);
+            toast({ text: "Пароль изменён. Другие входы завершены.", kind: "success" });
+            setCur("");
+            setNext("");
+            onClose();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label="Текущий пароль"><input className="field" type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></Field>
+        <Field label="Новый пароль" hint="Не короче 8 символов"><input className="field" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} maxLength={128} /></Field>
+        {error && <div className="text-danger text-[14px] mb-3 px-1">{error}</div>}
+        <Button type="submit" variant="primary" className="w-full" disabled={busy || !cur || next.length < 8}>{busy ? "Сохраняем…" : "Сменить пароль"}</Button>
+      </form>
+    </Sheet>
   );
 }
 

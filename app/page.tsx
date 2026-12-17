@@ -11,6 +11,8 @@ import { TaskSheet } from "@/components/TaskSheet";
 import { ModeSheet } from "@/components/ModeSheet";
 import { Checklist } from "@/components/Checklist";
 import { DayJournal } from "@/components/DayJournal";
+import { useProfile } from "@/components/ort/common";
+import { isChosen, type StudySubjectId } from "@/lib/starter";
 import { AddTaskSheet } from "@/components/AddTaskSheet";
 import { useNow, useSettings, useSyncState } from "@/lib/client/hooks";
 import { dayProgress, useThreeDays } from "@/lib/client/day";
@@ -51,6 +53,9 @@ export default function TodayPage() {
   }, [today]);
 
   const session = useLiveQuery(() => activeSession(), []);
+  const profile = useProfile();
+  const pick = (id: StudySubjectId) => isChosen(profile?.studySubjects, id);
+  const goalCount = (["ort", "sat", "cpp"] as const).filter((x) => pick(x)).length;
   const ortDiag = useLiveQuery(async () => {
     const all = live(await db().ortAttempt.toArray());
     return all.filter((a) => a.testId === "diag-main" && a.status === "finished").sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))[0] ?? null;
@@ -103,41 +108,38 @@ export default function TodayPage() {
   return (
     <div className="px-4">
       {/* Шапка */}
-      <header className="safe-top flex items-start justify-between pt-2">
-        <div>
-          <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-accent">{WEEKDAYS_RU[parts.weekday]}</div>
-          <div className="text-[22px] font-bold tracking-tight">{formatDateLong(today)}</div>
+      <header className="safe-top pt-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-[13px] font-medium text-muted truncate" suppressHydrationWarning>
+            {WEEKDAYS_RU[parts.weekday]}, {formatDateLong(today)} · {formatClock(now, false)}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <SyncBadge />
+            <button onClick={() => setModeOpen(true)} className="h-9 pl-1.5 pr-3 rounded-full bg-card hairline flex items-center gap-2 active:scale-95 transition-transform">
+              <span className="h-6 w-6 rounded-full flex items-center justify-center text-[12px] font-black text-white" style={{ background: days.today.template?.color ?? "#8B5CF6" }}>
+                {days.today.template?.code.slice(0, 1) ?? "?"}
+              </span>
+              <span className="text-[13px] font-semibold max-w-[96px] truncate">{plan?.dayType && plan.dayType !== "normal" ? dayTypeLabel(plan.dayType) : "Режим"}</span>
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2 pt-1">
-          <SyncBadge />
-          <button onClick={() => setModeOpen(true)} className="h-9 pl-1.5 pr-3 rounded-full bg-card hairline flex items-center gap-2 active:scale-95 transition-transform">
-            <span className="h-6 w-6 rounded-full flex items-center justify-center text-[12px] font-black text-white" style={{ background: days.today.template?.color ?? "#8B5CF6" }}>
-              {days.today.template?.code.slice(0, 1) ?? "?"}
-            </span>
-            <span className="text-[13px] font-semibold max-w-[120px] truncate">{plan?.dayType && plan.dayType !== "normal" ? dayTypeLabel(plan.dayType) : "Режим"}</span>
-          </button>
-        </div>
+        <h1 className="mt-1 text-[28px] leading-tight font-bold tracking-tight">{profile?.firstName ? `Привет, ${profile.firstName}!` : "Сегодня"}</h1>
       </header>
 
-      {/* Часы */}
-      <div className="mt-5 mb-4 flex items-baseline gap-1.5 font-display" suppressHydrationWarning>
-        <span className="text-[76px] leading-none font-bold tracking-[-0.04em] tabular text-gradient">{formatClock(now, false)}</span>
-        <span className="text-[28px] font-semibold text-muted tabular">{String(parts.second).padStart(2, "0")}</span>
-      </div>
-
+      <div className="h-4" />
       {/* Текущее занятие */}
       <Card className="p-5 relative overflow-hidden">
         <div className="absolute -top-20 -right-20 h-48 w-48 rounded-full blur-3xl opacity-30" style={{ background: current ? categoryColor(current.task.category) : "#8B5CF6" }} />
         {current ? (
           <div className="relative">
             <div className="flex items-center gap-4">
-              <ProgressRing value={(now - current.start) / (current.end - current.start)} size={104} stroke={9} gradient={[categoryColor(current.task.category), "#6366F1"]}>
-                <div className="text-[19px] font-bold tabular leading-none">{formatDuration(current.end - now)}</div>
+              <ProgressRing value={(now - current.start) / (current.end - current.start)} size={88} stroke={8} gradient={[categoryColor(current.task.category), "#6366F1"]}>
+                <div className="text-[17px] font-bold tabular leading-none">{formatDuration(current.end - now)}</div>
                 <div className="text-[10px] text-muted mt-1 uppercase tracking-wider">осталось</div>
               </ProgressRing>
               <div className="min-w-0 flex-1">
                 <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Сейчас</div>
-                <div className="text-[21px] font-bold leading-tight mt-0.5">{current.task.title}</div>
+                <div className="text-[18px] font-bold leading-snug mt-0.5 line-clamp-2">{current.task.title}</div>
                 <div className="text-[13px] text-muted mt-1 tabular">
                   {minToHHMM(current.task.startMin)}–{minToHHMM(current.task.endMin)} · {CATEGORY_META[current.task.category as Category]?.label}
                 </div>
@@ -171,7 +173,11 @@ export default function TodayPage() {
             ) : null}
           </div>
         ) : (
-          <div className="relative text-muted py-4">Свободное время — в расписании ничего нет.</div>
+          <div className="relative py-2">
+            <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Сейчас</div>
+            <div className="text-[17px] font-semibold mt-1">Свободное время</div>
+            <Link href="/schedule" className="text-[13px] text-accent font-semibold mt-1 inline-block">Настроить расписание →</Link>
+          </div>
         )}
       </Card>
 
@@ -209,71 +215,76 @@ export default function TodayPage() {
       )}
 
       {/* Показатели дня */}
-      <div className="mt-3 grid grid-cols-3 gap-3">
-        <Card className="p-3 flex flex-col items-center">
-          <ProgressRing value={prog.percent / 100} size={74} stroke={7}>
-            <div className="text-[17px] font-bold tabular">{prog.percent}%</div>
-          </ProgressRing>
-          <div className="text-[12px] text-muted mt-2">План дня</div>
-        </Card>
-        <Card className="p-3 flex flex-col items-center">
-          <ProgressRing value={prog.total ? prog.done / prog.total : 0} size={74} stroke={7} gradient={["#34D399", "#10B981"]}>
-            <div className="text-[17px] font-bold tabular">
-              {prog.done}
-              <span className="text-muted text-[12px]">/{prog.total}</span>
-            </div>
-          </ProgressRing>
-          <div className="text-[12px] text-muted mt-2">Задачи</div>
-        </Card>
-        <Card className="p-3 flex flex-col items-center">
-          <ProgressRing value={studyMin / goal} size={74} stroke={7} gradient={["#22D3EE", "#6366F1"]}>
-            <div className="text-[15px] font-bold tabular">{studyMin}м</div>
-          </ProgressRing>
-          <div className="text-[12px] text-muted mt-2">Учёба</div>
-        </Card>
-      </div>
+      <Card className="mt-3 p-4 grid grid-cols-3 divide-x divide-[var(--line)]">
+        <Metric value={prog.percent / 100} label="План дня" text={`${prog.percent}%`} />
+        <Metric value={prog.total ? prog.done / prog.total : 0} label="Задачи" text={`${prog.done}/${prog.total}`} gradient={["#34D399", "#10B981"]} />
+        <Metric value={studyMin / goal} label="Учёба" text={`${studyMin} м`} gradient={["#22D3EE", "#6366F1"]} />
+      </Card>
 
-      {/* Цели */}
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Link href="/study/sat">
-          <Card className="p-4 h-full">
-            <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">SAT</div>
-            {best ? (
-              <>
-                <div className="text-[28px] font-bold tabular leading-tight mt-1">
-                  {best.total}
-                  <span className="text-[14px] text-muted">/1600</span>
-                </div>
-                <Bar value={best.total / 1600} />
-              </>
-            ) : (
-              <div className="text-[14px] font-semibold mt-2 leading-snug">Начальный балл не определён</div>
-            )}
-          </Card>
-        </Link>
-        <Link href="/study/cpp">
-          <Card className="p-4 h-full">
-            <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">C++ план</div>
-            <div className="text-[28px] font-bold tabular leading-tight mt-1">
-              {cppPct}
-              <span className="text-[14px] text-muted">%</span>
+      {/* Цели: только выбранные учеником направления */}
+      <SectionTitle>Мои цели</SectionTitle>
+      <div className="grid grid-cols-2 gap-3 -mt-1">
+        {pick("ort") && (
+          <Link href="/ort">
+            <Card className="p-4 h-full">
+              <div className="flex items-center justify-between">
+                <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">ОРТ / ЖРТ</div>
+                <span className="text-[16px]">🇰🇬</span>
+              </div>
+              {ortDiag ? (
+                <>
+                  <div className="text-[28px] font-bold tabular leading-tight mt-1">
+                    {ortDiag.scorePct ?? 0}
+                    <span className="text-[14px] text-muted">%</span>
+                  </div>
+                  <Bar value={(ortDiag.scorePct ?? 0) / 100} color="#10B981" />
+                </>
+              ) : (
+                <div className="text-[14px] font-semibold mt-2 leading-snug">Пройдите диагностику — 60 заданий</div>
+              )}
+            </Card>
+          </Link>
+        )}
+        {pick("sat") && (
+          <Link href="/study/sat">
+            <Card className="p-4 h-full">
+              <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">SAT</div>
+              {best ? (
+                <>
+                  <div className="text-[28px] font-bold tabular leading-tight mt-1">
+                    {best.total}
+                    <span className="text-[14px] text-muted">/1600</span>
+                  </div>
+                  <Bar value={best.total / 1600} />
+                </>
+              ) : (
+                <div className="text-[14px] font-semibold mt-2 leading-snug">Пройдите пробный тест</div>
+              )}
+            </Card>
+          </Link>
+        )}
+        {pick("cpp") && (
+          <Link href="/study/cpp">
+            <Card className="p-4 h-full">
+              <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">C++</div>
+              <div className="text-[28px] font-bold tabular leading-tight mt-1">
+                {cppPct}
+                <span className="text-[14px] text-muted">%</span>
+              </div>
+              <Bar value={cppPct / 100} color="#6366F1" />
+            </Card>
+          </Link>
+        )}
+        <Link href="/study" className={cn(goalCount % 2 === 0 && "col-span-2")}>
+          <Card className="p-4 h-full flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">Обучение</div>
+              <div className="text-[14px] font-semibold mt-1 leading-snug">Уроки и тесты по моим предметам</div>
             </div>
-            <Bar value={cppPct / 100} color="#6366F1" />
+            <ChevronRight className="text-muted shrink-0" size={18} />
           </Card>
         </Link>
       </div>
-      <Link href="/ort" className="block mt-3">
-        <Card className="p-4 flex items-center gap-3">
-          <div className="h-11 w-11 rounded-2xl bg-[#10B981]/15 flex items-center justify-center text-[22px] shrink-0">🇰🇬</div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">ОРТ / ЖРТ</div>
-            <div className="text-[15px] font-semibold leading-snug">
-              {ortDiag ? `Диагностика: ${ortDiag.scorePct ?? 0}% · маршрут подготовки` : "Пройдите диагностику ОРТ (60 заданий)"}
-            </div>
-          </div>
-          <ChevronRight className="text-muted" size={18} />
-        </Card>
-      </Link>
 
       <SectionTitle
         action={
@@ -350,6 +361,17 @@ function SessionControls({ sessionId, now }: { sessionId: string; now: number })
           Фокус
         </Link>
       </div>
+    </div>
+  );
+}
+
+function Metric({ value, label, text, gradient }: { value: number; label: string; text: string; gradient?: [string, string] }) {
+  return (
+    <div className="flex flex-col items-center">
+      <ProgressRing value={value} size={60} stroke={6} gradient={gradient}>
+        <div className="text-[13px] font-bold tabular">{text}</div>
+      </ProgressRing>
+      <div className="text-[12px] text-muted mt-1.5">{label}</div>
     </div>
   );
 }

@@ -11,6 +11,7 @@ export type Category =
   | "travel"
   | "school"
   | "work"
+  | "ort"
   | "math"
   | "english"
   | "turkish"
@@ -45,6 +46,7 @@ export const CATEGORY_META: Record<Category, { label: string; color: string; pro
   travel: { label: "Дорога", color: "#64748B", productive: false },
   school: { label: "Школа", color: "#3B82F6", productive: true },
   work: { label: "Работа", color: "#14B8A6", productive: true },
+  ort: { label: "ОРТ", color: "#10B981", productive: true, study: "ort" },
   math: { label: "Mathematics", color: "#8B5CF6", productive: true, study: "math" },
   english: { label: "English", color: "#22D3EE", productive: true, study: "english" },
   turkish: { label: "Turkish", color: "#EF4444", productive: true, study: "turkish" },
@@ -91,7 +93,7 @@ export interface TemplateSeed {
 }
 
 const NOTIFY_DEFAULT: Category[] = [
-  "wake", "math", "english", "turkish", "chinese", "language", "vocab", "cpp", "weekly_report",
+  "wake", "ort", "math", "english", "turkish", "chinese", "language", "vocab", "cpp", "weekly_report",
   "sat", "sat_math", "sat_rw", "sat_vocab", "review", "homework", "work", "sleep_prep",
 ];
 

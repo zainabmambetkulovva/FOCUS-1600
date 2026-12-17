@@ -1,49 +1,27 @@
 "use client";
-import { putMany, put } from "./store";
+import { live, patch, put, putMany } from "./store";
 import { uuid } from "./device";
-import { DEFAULT_HABITS, DEFAULT_TEMPLATES, DEFAULT_WEEKDAY_CODES, SAT_TOPICS, starterVocabRecords, templateItemsAsMinutes } from "../defaults";
+import { SAT_TOPICS, starterVocabRecords, templateItemsAsMinutes } from "../defaults";
+import { buildStarterTemplates, STARTER_HABITS, STARTER_WEEKDAY_CODES, type StudySubjectId } from "../starter";
+import { db } from "./db";
 import { CPP_CURRICULUM } from "../cpp-curriculum";
 import type { CppProgress } from "../types";
 
 export const settingsIdFor = (deviceId: string) => `${deviceId}:settings`;
 
-/** Начальные данные для нового устройства (только реальная структура, без вымышленных результатов). */
+/**
+ * Начальные данные для нового устройства: только общая структура, без личного расписания
+ * и без вымышленных результатов. Режимы дня создаются при регистрации из выбранных предметов
+ * (applyStarterSchedule), ученик меняет их в «Расписании».
+ */
 export async function seedLocal(deviceId: string) {
   const now = Date.now();
-
-  const templateIds: Record<string, string> = {};
-  await putMany(
-    "scheduleTemplate",
-    DEFAULT_TEMPLATES.map((t, i) => {
-      const id = uuid();
-      templateIds[t.code] = id;
-      return {
-        id,
-        code: t.code,
-        name: t.name,
-        description: t.description,
-        color: t.color,
-        hasSchool: t.hasSchool,
-        hasWork: t.hasWork,
-        isWeekend: t.isWeekend,
-        sortOrder: i,
-      };
-    }),
-  );
-  await putMany(
-    "scheduleItem",
-    DEFAULT_TEMPLATES.flatMap((t) =>
-      templateItemsAsMinutes(t).map((it) => ({ id: uuid(), templateId: templateIds[t.code], ...it })),
-    ),
-  );
-
   const weekdayModes: Record<string, string> = {};
-  for (const [wd, code] of Object.entries(DEFAULT_WEEKDAY_CODES)) weekdayModes[wd] = templateIds[code];
 
   await put("settings", {
     id: settingsIdFor(deviceId),
-    wakeTime: "06:40",
-    bedTime: "22:00",
+    wakeTime: "07:00",
+    bedTime: "22:30",
     theme: "dark",
     notificationsEnabled: true,
     notifyLeadMinutes: 5,
@@ -51,14 +29,14 @@ export async function seedLocal(deviceId: string) {
     soundEnabled: true,
     satExamDate: null,
     satTargetScore: 1600,
-    cppGoal: "Senior C++ Developer",
+    cppGoal: "",
     dailyStudyGoalMinutes: 90,
     weekdayModes,
   });
 
   await putMany(
     "habit",
-    DEFAULT_HABITS.map((h, i) => ({ id: uuid(), key: h.key, title: h.title, appliesTo: h.appliesTo, sortOrder: i, active: true })),
+    STARTER_HABITS.map((h, i) => ({ id: uuid(), key: h.key, title: h.title, appliesTo: h.appliesTo, sortOrder: i, active: true })),
   );
 
   await putMany(
@@ -83,10 +61,7 @@ export async function seedLocal(deviceId: string) {
   );
 }
 
-/**
- * Темы C++. Стартовый прогресс 4%: тема 1 «Основы синтаксиса» засчитана как начальный уровень,
- * темы 2–3 в процессе (последняя изученная тема — ввод данных через cin).
- */
+/** Темы C++ без начального прогресса: прогресс появляется только после реальных занятий и тестов. */
 export async function seedCpp() {
   const topics = await putMany(
     "cppTopic",
@@ -94,44 +69,45 @@ export async function seedCpp() {
   );
   await putMany(
     "cppProgress",
-    topics.map((t): Omit<CppProgress, "updatedAt" | "deletedAt"> => {
-      const base = {
-        id: `${t.id}:p`,
-        topicId: t.id,
-        status: "not_started" as CppProgress["status"],
-        theoryDone: false,
-        notebookDone: false,
-        practiceDone: [] as number[],
-        testScore: null as number | null,
-        testAttempts: 0,
-        passedAt: null as number | null,
-        verification: null as string | null,
-        notes: null as string | null,
-        source: "app" as CppProgress["source"],
-      };
-      if (t.slug === "syntax") {
-        return {
-          ...base,
-          status: "passed",
-          theoryDone: true,
-          notebookDone: true,
-          practiceDone: [0, 1, 2],
-          passedAt: Date.now(),
-          verification: "Начальный уровень: тема изучена до начала работы с приложением (4% плана).",
-          source: "initial",
-        };
-      }
-      if (t.slug === "variables") {
-        return { ...base, status: "learning", theoryDone: true, notes: "Изучено до начала работы с приложением — подтвердите тестом." };
-      }
-      if (t.slug === "io") {
-        return {
-          ...base,
-          status: "learning",
-          notes: "Последняя изученная тема: ввод данных с клавиатуры через cin. Следующий шаг — getline и проверка ввода.",
-        };
-      }
-      return base;
+    topics.map((t): Omit<CppProgress, "updatedAt" | "deletedAt"> => ({
+      id: `${t.id}:p`,
+      topicId: t.id,
+      status: "not_started",
+      theoryDone: false,
+      notebookDone: false,
+      practiceDone: [],
+      testScore: null,
+      testAttempts: 0,
+      passedAt: null,
+      verification: null,
+      notes: null,
+      source: "app",
+    })),
+  );
+}
+
+/**
+ * Стартовое расписание из выбранных предметов. Создаётся, только если у ученика ещё нет ни одного режима дня
+ * (существующее расписание никогда не перезаписывается).
+ */
+export async function applyStarterSchedule(deviceId: string, subjects: StudySubjectId[]): Promise<boolean> {
+  if (live(await db().scheduleTemplate.toArray()).length > 0) return false;
+  const templates = buildStarterTemplates(subjects);
+  const ids: Record<string, string> = {};
+  await putMany(
+    "scheduleTemplate",
+    templates.map((t, i) => {
+      const id = uuid();
+      ids[t.code] = id;
+      return { id, code: t.code, name: t.name, description: t.description, color: t.color, hasSchool: t.hasSchool, hasWork: t.hasWork, isWeekend: t.isWeekend, sortOrder: i };
     }),
   );
+  await putMany(
+    "scheduleItem",
+    templates.flatMap((t) => templateItemsAsMinutes(t).map((it) => ({ id: uuid(), templateId: ids[t.code], ...it }))),
+  );
+  const weekdayModes: Record<string, string> = {};
+  for (const [wd, code] of Object.entries(STARTER_WEEKDAY_CODES)) weekdayModes[wd] = ids[code];
+  if (await db().settings.get(settingsIdFor(deviceId))) await patch("settings", settingsIdFor(deviceId), { weekdayModes });
+  return true;
 }

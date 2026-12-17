@@ -1,25 +1,18 @@
 import "server-only";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "./db";
 import { HttpError } from "./auth";
 import { lessonSchema, passageSchema, questionSchema, sectionSchema, subjectSchema, testSchema, topicSchema } from "../ort/types";
 
 /**
- * Администрирование учебного контента ОРТ. Доступ — по секрету ORT_ADMIN_SECRET (заголовок X-Admin-Secret).
+ * Администрирование учебного контента ОРТ. Доступ — только владельцу: вход по email и паролю (см. admin-auth.ts), токен сессии в заголовке X-Admin-Token.
  * Администратор работает только с общим контентом; личные данные учеников здесь недоступны.
  * Удаление контента не предусмотрено (кроме изображений): записи скрываются флагом published,
  * чтобы не потерять историю попыток, ссылающихся на задания.
  */
 
-export function requireAdmin(req: Request) {
-  const expected = process.env.ORT_ADMIN_SECRET?.trim();
-  if (!expected || expected.length < 16) throw new HttpError(503, "Админ-панель выключена: задайте переменную окружения ORT_ADMIN_SECRET (не короче 16 символов).");
-  const got = req.headers.get("x-admin-secret")?.trim() ?? "";
-  const a = createHash("sha256").update(expected).digest();
-  const b = createHash("sha256").update(got).digest();
-  if (!got || !timingSafeEqual(a, b)) throw new HttpError(401, "Неверный секрет администратора");
-}
+export { requireAdmin } from "./admin-auth";
 
 export const ADMIN_ENTITIES = ["subject", "section", "topic", "lesson", "question", "passage", "test", "asset"] as const;
 export type AdminEntity = (typeof ADMIN_ENTITIES)[number];

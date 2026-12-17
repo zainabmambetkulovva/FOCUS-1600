@@ -11,7 +11,7 @@ export function Card({ children, className, onClick }: { children: ReactNode; cl
   return (
     <div
       onClick={onClick}
-      className={cn("rounded-[22px] bg-card hairline", onClick && "cursor-pointer active:scale-[0.99] transition-transform", className)}
+      className={cn("card rounded-[22px] bg-card hairline", onClick && "cursor-pointer active:scale-[0.99] transition-transform", className)}
     >
       {children}
     </div>
@@ -204,6 +204,7 @@ export function Segmented<T extends string>({
     <div className={cn("relative flex rounded-2xl bg-card-2 p-1 hairline", className)}>
       {options.map((o) => (
         <button
+          type="button"
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cn("relative flex-1 h-9 text-[13px] font-semibold rounded-xl z-10 transition-colors", value === o.value ? "text-fg" : "text-muted")}
@@ -221,6 +222,7 @@ export function Segmented<T extends string>({
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
     <button
+      type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}

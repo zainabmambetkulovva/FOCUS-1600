@@ -4,7 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { BarChart3, ChevronRight, ClipboardList, Route, Settings2, Sparkles, TriangleAlert, UserRound } from "lucide-react";
 import { Button, Card, Pill, SectionTitle } from "@/components/ui";
 import { BackHeader } from "@/components/edu/BackHeader";
-import { MasteryBar, Notice, useCatalog, useLang, useMastery, useProfile } from "@/components/ort/common";
+import { MasteryBar, Notice, useCatalog, useIsOwner, useLang, useMastery, useProfile } from "@/components/ort/common";
 import { routeFor } from "@/components/ort/plan";
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
@@ -14,6 +14,7 @@ import { t } from "@/lib/ort/i18n";
 
 export default function OrtHub() {
   const lang = useLang();
+  const owner = useIsOwner();
   const profile = useProfile();
   const mastery = useMastery();
   const { catalog, offline, loading } = useCatalog();
@@ -132,7 +133,7 @@ export default function OrtHub() {
           <Tile href="/ort/stats" icon={<BarChart3 size={22} className="text-[#10B981]" />} title={t(lang, "stats")} />
           <Tile href="/study/errors" icon={<TriangleAlert size={22} className="text-[#F87171]" />} title={t(lang, "errors")} />
           <Tile href="/ort/profile" icon={<UserRound size={22} className="text-[#8B5CF6]" />} title={t(lang, "profile")} />
-          <Tile href="/ort/admin" icon={<Settings2 size={22} className="text-muted" />} title={lang === "ky" ? "Мазмунду башкаруу" : "Управление контентом"} />
+          {owner && <Tile href="/ort/admin" icon={<Settings2 size={22} className="text-muted" />} title={lang === "ky" ? "Мазмунду башкаруу" : "Управление контентом"} />}
         </div>
       </div>
     </div>

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Регистрация ключа устройства. Идемпотентна: повторный вызов с тем же ключом — ОК.
- * Количество устройств ограничено MAX_DEVICES (по умолчанию 5), чтобы посторонние
+ * Количество устройств ограничено MAX_DEVICES (по умолчанию 30), чтобы посторонние
  * не могли использовать базу данных.
  */
 export async function POST(req: Request) {
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       if (!safeEqualHex(existing.secretHash, hash)) throw new HttpError(401, "Неверный ключ устройства");
       return NextResponse.json({ ok: true, created: false }, { headers: noStore });
     }
-    const max = Number(process.env.MAX_DEVICES || 5);
+    const max = Number(process.env.MAX_DEVICES || 30);
     let count = await prisma.device.count();
     if (count >= max) {
       await pruneAbandonedDevices();
@@ -64,6 +64,8 @@ async function pruneAbandonedDevices() {
       ortAttempts: { none: {} },
       ortPractice: { none: {} },
       topicMastery: { none: {} },
+      account: { is: null },
+      tokens: { none: {} },
     },
     select: { id: true, createdAt: true, lastSeenAt: true },
     take: 100,

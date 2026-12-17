@@ -6,7 +6,7 @@
 import { db, getMeta, setMeta } from "./db";
 import { getCreds, uuid } from "./device";
 import { atomically, live, patch, put, putMany, remove, writeBatch, type BatchOp } from "./store";
-import { assessmentById, exerciseById, lessonById, subjectOfLesson, getSubject, type AssessmentItem } from "../edu/catalog";
+import { exerciseById, lessonById, subjectOfLesson, getSubject, type AssessmentItem } from "../edu/catalog";
 import { checkAnswer, expectedText, promptText, summarize, type UserAnswer } from "../edu/grade";
 import { reviewError } from "../edu/srs";
 import { diagnosticCandidates } from "../edu/progress";
@@ -524,39 +524,6 @@ export async function setDiagnosedLevel(subject: SubjectId, level: string | null
   await updateLearningSettings({ levels });
 }
 
-/** Начальная диагностика турецкого (письменная, проведена до приложения) — честная запись как есть. */
-export async function recordTurkishInitialDiagnostic() {
-  if (await getMeta<boolean>("trInitialDiag")) return;
-  const def = assessmentById("tr-diagnostic");
-  const { deviceId } = await getCreds();
-  const id = `${deviceId}:tr-initial-diag`;
-  const existing = await db().assessmentAttempt.get(id);
-  if (!existing && def) {
-    const now = Date.now();
-    await put("assessmentAttempt", {
-      id,
-      assessmentId: "tr-initial-written",
-      subject: "turkish",
-      kind: "diagnostic",
-      lessonId: null,
-      date: dateKey(now),
-      startedAt: now,
-      finishedAt: now,
-      durationSec: 0,
-      total: 8,
-      correct: 2,
-      scorePct: 25,
-      passed: false,
-      // 2 верно, 5 частично (не засчитаны), 1 неверно. Аудирование и говорение не проверялись.
-      answers: [
-        ...Array.from({ length: 2 }, (_, i) => ({ e: `tr-initial-written:i${i}`, a: "верно", c: true })),
-        ...Array.from({ length: 5 }, (_, i) => ({ e: `tr-initial-written:i${i + 2}`, a: "частично", c: false })),
-        { e: "tr-initial-written:i7", a: "неверно", c: false },
-      ],
-    });
-  }
-  await setMeta("trInitialDiag", true);
-}
 
 /* ---------- Обновление стандартных режимов ---------- */
 

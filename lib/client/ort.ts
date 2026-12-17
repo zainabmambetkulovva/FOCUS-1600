@@ -71,7 +71,7 @@ export const profileId = (deviceId: string) => `${deviceId}:profile`;
 
 export const DEFAULT_PROFILE: Omit<StudentProfile, "id" | "updatedAt" | "deletedAt"> = {
   firstName: "", lastName: "", birthDate: null, school: "", grade: "", email: "",
-  directions: [], uiLang: "ru", explainLang: "ru", taskLang: "ru", ortSubjects: [],
+  directions: [], uiLang: "ru", explainLang: "ru", taskLang: "ru", ortSubjects: [], studySubjects: ["*"],
 };
 
 export async function getProfile(): Promise<StudentProfile> {
