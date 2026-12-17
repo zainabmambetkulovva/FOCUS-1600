@@ -293,11 +293,21 @@ export default function TodayPage() {
           </button>
         }
       >
-        Расписание дня · {days.today.template?.code}
+        Расписание дня{days.today.template ? ` · ${days.today.template.code}` : ""}
       </SectionTitle>
-      <Timeline date={today} tasks={days.today.tasks} completions={days.today.completions} now={now} onTap={setSheetTask} />
+      {days.today.tasks.length === 0 ? (
+        <Card className="p-5 text-center">
+          <div className="text-[15px] font-semibold">На сегодня задач нет</div>
+          <div className="text-[13px] text-muted mt-1">Добавьте свои занятия и дела — они появятся здесь и в уведомлениях.</div>
+          <button onClick={() => setAddOpen(true)} className="mt-3 h-10 px-4 rounded-full bg-accent-soft text-accent text-[14px] font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-transform">
+            <Plus size={16} /> Добавить задачу
+          </button>
+        </Card>
+      ) : (
+        <Timeline date={today} tasks={days.today.tasks} completions={days.today.completions} now={now} onTap={setSheetTask} />
+      )}
 
-      <SectionTitle>Дисциплина</SectionTitle>
+      <SectionTitle>Мой чек-лист</SectionTitle>
       <Checklist date={today} template={days.today.template} dayType={plan?.dayType ?? "normal"} />
 
       <SectionTitle>Дневник дня</SectionTitle>

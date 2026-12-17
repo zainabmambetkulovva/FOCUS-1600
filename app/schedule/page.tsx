@@ -18,6 +18,7 @@ import { updateSettings } from "@/lib/client/actions";
 import { resolveTemplateId } from "@/lib/schedule";
 import { addDays, dateKey, formatDateLong, MONTHS_RU, parseDateKey, weekdayOf, WEEKDAYS_SHORT_RU, WEEKDAYS_RU, monthStart } from "@/lib/time";
 import type { DailyTask, ScheduleTemplate } from "@/lib/types";
+import { SelectField } from "@/components/pickers";
 
 type Tab = "day" | "calendar" | "modes";
 
@@ -201,20 +202,19 @@ function WeekdayDefaults({ templates }: { templates: ScheduleTemplate[] }) {
         {order.map((wd) => (
           <div key={wd} className="flex items-center justify-between px-4 py-2.5">
             <span className="text-[15px]">{WEEKDAYS_RU[wd]}</span>
-            <select
-              className="bg-card-2 hairline rounded-xl px-3 py-2 text-[14px] max-w-[190px]"
-              value={settings.weekdayModes[String(wd)] ?? ""}
-              onChange={async (e) => {
-                await updateSettings({ weekdayModes: { ...settings.weekdayModes, [String(wd)]: e.target.value } });
-                toast({ text: "Сохранено", kind: "success" });
-              }}
-            >
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.code} — {t.name}
-                </option>
-              ))}
-            </select>
+            <div className="max-w-[200px] min-w-[140px]">
+              <SelectField
+                compact
+                title={`Режим: ${WEEKDAYS_RU[wd]}`}
+                value={settings.weekdayModes[String(wd)] ?? ""}
+                placeholder="Не выбран"
+                options={templates.map((t) => ({ value: t.id, label: `${t.code} — ${t.name}`, color: t.color }))}
+                onChange={async (v) => {
+                  await updateSettings({ weekdayModes: { ...settings.weekdayModes, [String(wd)]: v } });
+                  toast({ text: "Сохранено", kind: "success" });
+                }}
+              />
+            </div>
           </div>
         ))}
       </Card>

@@ -114,3 +114,11 @@ export async function changeAccountPassword(current: string, next: string) {
   ensureOnline();
   await api("/api/auth/password", { method: "POST", body: JSON.stringify({ current, next }) });
 }
+
+export async function changeAccountEmail(password: string, email: string): Promise<string> {
+  ensureOnline();
+  const r = await api<{ email: string }>("/api/auth/email", { method: "POST", body: JSON.stringify({ password, email }) });
+  const cur = await getAccount();
+  await setMeta("account", { email: r.email, via: cur?.via ?? "device" });
+  return r.email;
+}

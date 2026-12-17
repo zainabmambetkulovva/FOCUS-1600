@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { Button, Field, Sheet, Toggle, useToast } from "./ui";
-import { CATEGORIES, CATEGORY_META } from "@/lib/defaults";
 import { hhmmToMin } from "@/lib/time";
 import { addManualTask } from "@/lib/client/actions";
+import { SelectField, TimeField } from "@/components/pickers";
+import { categoryOptions } from "@/components/categoryOptions";
 
 export function AddTaskSheet({ open, onClose, date }: { open: boolean; onClose: () => void; date: string }) {
   const [title, setTitle] = useState("");
@@ -19,20 +20,14 @@ export function AddTaskSheet({ open, onClose, date }: { open: boolean; onClose: 
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Начало">
-          <input className="field tabular" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+          <TimeField title="Начало" value={start} onChange={setStart} />
         </Field>
         <Field label="Конец">
-          <input className="field tabular" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+          <TimeField title="Конец" value={end} onChange={setEnd} />
         </Field>
       </div>
       <Field label="Категория">
-        <select className="field" value={category} onChange={(e) => setCategory(e.target.value)}>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_META[c].label}
-            </option>
-          ))}
-        </select>
+        <SelectField title="Категория" value={category} onChange={setCategory} options={categoryOptions(category)} />
       </Field>
       <div className="flex items-center justify-between mb-4 px-1">
         <span>Напомнить</span>

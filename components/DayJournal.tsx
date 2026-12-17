@@ -5,6 +5,7 @@ import { Card } from "./ui";
 import { updatePlanFields } from "@/lib/client/actions";
 import type { DailyPlan } from "@/lib/types";
 import { formatClock } from "@/lib/time";
+import { TimeField } from "@/components/pickers";
 
 /** Ручные отметки дня: подъём, отбой, время в соцсетях. */
 export function DayJournal({ date, plan }: { date: string; plan?: DailyPlan }) {
@@ -67,13 +68,9 @@ function TimeMark({ icon, label, value, onSet }: { icon: React.ReactNode; label:
       <div className="flex items-center gap-1.5 text-[13px] text-muted">
         {icon} {label}
       </div>
-      <input
-        type="time"
-        className="mt-1 w-full bg-transparent text-[22px] font-bold tabular outline-none"
-        value={value ?? ""}
-        onChange={(e) => onSet(e.target.value || null)}
-        aria-label={label}
-      />
+      <div className="mt-1">
+        <TimeField title={label} value={value ?? ""} onChange={(v) => onSet(v || null)} step={1} />
+      </div>
       {!value && (
         <button className="text-[12px] text-accent font-semibold" onClick={() => onSet(formatClock(Date.now(), false))}>
           Отметить сейчас

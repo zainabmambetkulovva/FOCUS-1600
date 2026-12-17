@@ -18,6 +18,7 @@ import type { ErrorEntry } from "@/lib/types";
 import type { CheckResult, UserAnswer } from "@/lib/edu/grade";
 import { ExerciseView } from "./ExerciseView";
 import { Rich } from "./Rich";
+import { SelectField } from "@/components/pickers";
 
 export const ERROR_REASONS: Record<string, string> = {
   unknown: "Причина не указана",
@@ -133,13 +134,7 @@ function ErrorCard({ e, now, onReview }: { e: ErrorEntry; now: number; onReview:
       </div>
       {e.explanation && <Rich as="div" text={e.explanation} className="text-[13px] text-muted mt-2 whitespace-pre-wrap" />}
       <div className="flex items-center gap-2 mt-3 flex-wrap">
-        <select className="h-8 rounded-full bg-card-2 hairline text-[12px] px-2" value={e.reason} onChange={(ev) => setErrorReason(e, ev.target.value)} aria-label="Причина ошибки">
-          {Object.entries(ERROR_REASONS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <SelectField compact title="Причина ошибки" value={e.reason} onChange={(v) => setErrorReason(e, v)} options={Object.entries(ERROR_REASONS).map(([k, v]) => ({ value: k, label: v }))} />
         <Pill color={e.status === "fixed" ? "#34D399" : "#FBBF24"}>
           {STATUS_RU[e.status] ?? e.status} · шаг {Math.min(e.stage, ERROR_STEPS.length)}/{ERROR_STEPS.length}
         </Pill>
@@ -262,13 +257,7 @@ function AddErrorSheet({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Sheet open={open} onClose={onClose} title="Новая ошибка" full>
       <Field label="Предмет">
-        <select className="field" value={subject} onChange={(e) => setSubject(e.target.value)}>
-          {MANUAL_SUBJECTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+        <SelectField title="Предмет" value={subject} onChange={setSubject} options={MANUAL_SUBJECTS.map((s) => ({ value: s.value, label: s.label }))} />
       </Field>
       {(subject === "math" || subject === "english") && (
         <label className="flex items-center gap-2 mb-3 text-[14px]">
@@ -290,13 +279,7 @@ function AddErrorSheet({ open, onClose }: { open: boolean; onClose: () => void }
         </Field>
       </div>
       <Field label="Причина">
-        <select className="field" value={reason} onChange={(e) => setReason(e.target.value)}>
-          {Object.entries(ERROR_REASONS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <SelectField title="Причина" value={reason} onChange={setReason} options={Object.entries(ERROR_REASONS).map(([k, v]) => ({ value: k, label: v }))} />
       </Field>
       <Field label="Объяснение / правило">
         <textarea className="field min-h-[80px]" value={expl} onChange={(e) => setExpl(e.target.value)} />

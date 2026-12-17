@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Button, Card, Field, SectionTitle, Segmented, Toggle, useToast } from "@/components/ui";
 import { BackHeader } from "@/components/edu/BackHeader";
+import { DateField } from "@/components/pickers";
 import { Notice, useCatalog, useProfile } from "@/components/ort/common";
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
@@ -58,7 +59,7 @@ export default function ProfilePage() {
         <SectionTitle>{ky ? "Окуучу" : "Ученик"}</SectionTitle>
         <Field label={ky ? "Аты" : "Имя"}><input className="field" maxLength={80} value={form.firstName} onChange={(e) => set("firstName", e.target.value)} autoComplete="given-name" /></Field>
         <Field label={ky ? "Фамилиясы" : "Фамилия"}><input className="field" maxLength={80} value={form.lastName} onChange={(e) => set("lastName", e.target.value)} autoComplete="family-name" /></Field>
-        <Field label={ky ? "Туулган күнү" : "Дата рождения"}><input className="field" type="date" value={form.birthDate ?? ""} onChange={(e) => set("birthDate", e.target.value || null)} /></Field>
+        <Field label={ky ? "Туулган күнү" : "Дата рождения"}><DateField title={ky ? "Туулган күнү" : "Дата рождения"} value={form.birthDate} min="1950-01-01" max={new Date().toISOString().slice(0, 10)} startYear={new Date().getFullYear() - 16} onChange={(v) => set("birthDate", v)} /></Field>
         <Field label={ky ? "Мектеп" : "Школа"}><input className="field" maxLength={200} value={form.school} onChange={(e) => set("school", e.target.value)} /></Field>
         <Field label={ky ? "Класс" : "Класс"}><input className="field" maxLength={20} value={form.grade} onChange={(e) => set("grade", e.target.value)} inputMode="numeric" /></Field>
         <Field label={ky ? "Email (кирүү үчүн)" : "Email (для входа)"}><input className="field opacity-70" type="email" value={account?.email ?? form.email} readOnly /></Field>

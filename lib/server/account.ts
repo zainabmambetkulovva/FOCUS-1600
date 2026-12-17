@@ -75,3 +75,26 @@ export async function changePassword(req: Request, deviceId: string, tokenId: st
   await prisma.deviceToken.deleteMany({ where: { deviceId, ...(tokenId ? { id: { not: tokenId } } : {}) } });
   await clearFailures(keys);
 }
+
+/** Смена email (нужен текущий пароль). */
+export async function changeEmail(deviceId: string, body: { password?: unknown; email?: unknown }) {
+  const account = await prisma.account.findUnique({ where: { deviceId } });
+  if (!account) throw new HttpError(404, "Аккаунт не найден");
+  const email = normalizeEmail(body.email);
+  if (!email) throw new HttpError(400, "Неверный email");
+  const keys = [throttleKey("pw-device", deviceId)];
+  await assertNotLocked(keys);
+  if (typeof body.password !== "string" || !(await verifyPassword(body.password, account.passwordHash))) {
+    await recordFailure(keys, LOGIN_LIMIT);
+    throw new HttpError(401, "Пароль неверный");
+  }
+  if (email === account.email) return { email };
+  if (await prisma.account.findUnique({ where: { email }, select: { id: true } })) throw new HttpError(409, "Этот email уже используется другим аккаунтом");
+  try {
+    await prisma.account.update({ where: { id: account.id }, data: { email } });
+  } catch {
+    throw new HttpError(409, "Этот email уже используется другим аккаунтом");
+  }
+  await clearFailures(keys);
+  return { email };
+}

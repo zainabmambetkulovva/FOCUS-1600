@@ -13,6 +13,7 @@ import type { CheckResult, UserAnswer } from "@/lib/edu/grade";
 import { seededShuffle, toneName } from "@/lib/edu/grade";
 import type { Exercise } from "@/lib/edu/types";
 import { isGraded } from "@/lib/edu/types";
+import { SelectField } from "@/components/pickers";
 
 export interface ExerciseViewProps {
   ex: Exercise;
@@ -287,23 +288,21 @@ function MatchInput({ ex, id, value, onChange, locked }: { ex: Extract<Exercise,
               <Rich text={l} />
             </div>
             <span className="text-muted">→</span>
-            <select
-              disabled={locked}
-              value={arr[i] ?? ""}
-              onChange={(e) => {
-                const next = [...arr];
-                next[i] = e.target.value;
-                onChange(next);
-              }}
-              className="field flex-1 min-w-0 !h-11"
-            >
-              <option value="">—</option>
-              {rights.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+            <div className="flex-1 min-w-0">
+              <SelectField
+                title="Выберите пару"
+                disabled={locked}
+                value={arr[i] ?? ""}
+                placeholder="—"
+                className="!h-11"
+                onChange={(v) => {
+                  const next = [...arr];
+                  next[i] = v;
+                  onChange(next);
+                }}
+                options={rights.map((r) => ({ value: r, label: r }))}
+              />
+            </div>
           </div>
         ))}
       </div>

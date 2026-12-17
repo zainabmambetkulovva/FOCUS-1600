@@ -27,20 +27,22 @@ import {
   Trash2,
   Upload,
   UserRound,
+  Eraser,
   Mail,
   LogOut,
   ShieldCheck,
   Volume2,
 } from "lucide-react";
 import { useIsOwner, useProfile } from "@/components/ort/common";
-import { changeAccountPassword, getAccount, logoutAccount } from "@/lib/client/auth";
+import { SubjectBadge } from "@/components/SubjectBadge";
+import { changeAccountEmail, changeAccountPassword, getAccount, logoutAccount } from "@/lib/client/auth";
 import { saveProfile } from "@/lib/client/ort";
 import { STUDY_SUBJECT_IDS, STUDY_SUBJECT_META, chosenSubjects, type StudySubjectId } from "@/lib/starter";
 import { Button, Card, ConfirmSheet, Field, Group, PageHeader, Row, Segmented, SectionTitle, Sheet, Toggle, cn, useToast } from "@/components/ui";
 import { ModeSheet } from "@/components/ModeSheet";
 import { useNow, useSettings, useSyncState } from "@/lib/client/hooks";
 import { updateSettings } from "@/lib/client/actions";
-import { applyWakeBedToTemplates } from "@/lib/client/templates";
+import { applyWakeBedToTemplates, clearScheduleAndChecklist } from "@/lib/client/templates";
 import { useDay } from "@/lib/client/day";
 import { syncNow, api } from "@/lib/client/sync";
 import { getMeta } from "@/lib/client/db";
@@ -50,6 +52,7 @@ import { decryptBackup, downloadFile, encryptBackup, exportAllJson, importBackup
 import { currentSubscription, disablePush, enablePush, getServerStatus, pushSupport, sendTestPush, type ServerStatus } from "@/lib/client/push";
 import { dateKey, formatClock, formatDateShort } from "@/lib/time";
 import type { Settings } from "@/lib/types";
+import { DateField, TimeField } from "@/components/pickers";
 
 export default function SettingsPage() {
   const settings = useSettings();
@@ -79,6 +82,7 @@ function ProfileSection() {
   const owner = useIsOwner();
   const toast = useToast();
   const [pwOpen, setPwOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
   const name = p ? `${p.firstName} ${p.lastName}`.trim() : "";
   const sub = p ? [p.school, p.grade && `${p.grade} класс`].filter(Boolean).join(" · ") : "";
@@ -101,13 +105,11 @@ function ProfileSection() {
         <Link href="/ort/profile" className="block">
           <Row icon={<UserRound size={17} />} title={name || "Профиль ученика"} subtitle={sub || "Имя, школа, класс, дата рождения"} />
         </Link>
-        <Row icon={<Mail size={17} />} title={account?.email ?? "—"} subtitle="Email для входа" />
+        <Row icon={<Mail size={17} />} title={account?.email ?? "—"} subtitle="Email для входа · нажмите, чтобы изменить" onClick={() => setEmailOpen(true)} />
         <Row icon={<KeyRound size={17} />} title="Сменить пароль" onClick={() => setPwOpen(true)} />
-        {owner && (
-          <Link href="/ort/admin" className="block">
-            <Row icon={<ShieldCheck size={17} />} title="Админ-панель" subtitle="Контент ОРТ (только для администратора)" />
-          </Link>
-        )}
+        <Link href="/ort/admin" className="block">
+          <Row icon={<ShieldCheck size={17} />} title="Админ-панель" subtitle={owner ? "Контент ОРТ" : "Только для администратора: вход по email и паролю"} />
+        </Link>
         <Row icon={<LogOut size={17} />} title="Выйти из аккаунта" danger onClick={() => setOutOpen(true)} />
       </Group>
 
@@ -116,7 +118,7 @@ function ProfileSection() {
         <Group>
           {STUDY_SUBJECT_IDS.map((id) => (
             <div key={id} className="flex items-center gap-3 px-4 py-3">
-              <span className="text-[20px] w-8 text-center">{STUDY_SUBJECT_META[id].icon}</span>
+              <SubjectBadge id={id} size={30} />
               <span className="flex-1 text-[15px]">{STUDY_SUBJECT_META[id].titleRu}</span>
               <Toggle checked={chosen === null || chosen.has(id)} onChange={() => void toggleSubject(id)} label={STUDY_SUBJECT_META[id].titleRu} />
             </div>
@@ -126,6 +128,7 @@ function ProfileSection() {
       </div>
 
       <PasswordSheet open={pwOpen} onClose={() => setPwOpen(false)} />
+      <EmailSheet open={emailOpen} onClose={() => setEmailOpen(false)} current={account?.email ?? ""} />
       <ConfirmSheet
         open={outOpen}
         onClose={() => setOutOpen(false)}
@@ -142,6 +145,47 @@ function ProfileSection() {
         }}
       />
     </>
+  );
+}
+
+function EmailSheet({ open, onClose, current }: { open: boolean; onClose: () => void; current: string }) {
+  const [email, setEmail] = useState(current);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  useEffect(() => {
+    if (open) {
+      setEmail(current);
+      setPw("");
+      setError(null);
+    }
+  }, [open, current]);
+  return (
+    <Sheet open={open} onClose={onClose} title="Смена email">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          try {
+            const v = await changeAccountEmail(pw, email);
+            await saveProfile({ email: v });
+            toast({ text: "Email изменён", kind: "success" });
+            onClose();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label="Новый email"><input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} autoComplete="email" /></Field>
+        <Field label="Пароль (для подтверждения)"><input className="field" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></Field>
+        {error && <div className="text-danger text-[14px] mb-3 px-1">{error}</div>}
+        <Button type="submit" variant="primary" className="w-full" disabled={busy || !pw || !email || email === current}>{busy ? "Сохраняем…" : "Сохранить email"}</Button>
+      </form>
+    </Sheet>
   );
 }
 
@@ -185,6 +229,8 @@ function DaySection() {
   const today = now ? dateKey(now) : null;
   const day = useDay(today);
   const [open, setOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
+  const toast = useToast();
   return (
     <>
       <SectionTitle>Режим дня</SectionTitle>
@@ -193,7 +239,20 @@ function DaySection() {
         <Link href="/schedule" className="block">
           <Row icon={<CalendarRange size={17} />} title="Календарь будущих режимов и редактор" subtitle="Расписание → Календарь / Режимы" />
         </Link>
+        <Row icon={<Eraser size={17} />} title="Начать с чистого листа" subtitle="Убрать готовые задачи из расписания и чек-листа" onClick={() => setClearOpen(true)} />
       </Group>
+      <ConfirmSheet
+        open={clearOpen}
+        onClose={() => setClearOpen(false)}
+        title="Очистить расписание и чек-лист?"
+        text="Будут удалены все пункты режимов дня, задачи на сегодня и будущие дни и пункты чек-листа. Прошлые дни, учебный прогресс и результаты тестов сохранятся. Свои задачи можно будет добавить заново."
+        confirmLabel="Очистить"
+        onConfirm={async () => {
+          if (!today) return;
+          const r = await clearScheduleAndChecklist(today);
+          toast({ text: `Удалено: ${r.items + r.tasks} задач, ${r.habits} пунктов чек-листа`, kind: "success" });
+        }}
+      />
       {today && <ModeSheet open={open} onClose={() => setOpen(false)} date={today} plan={day?.plan} currentTemplateId={day?.template?.id} />}
     </>
   );
@@ -210,10 +269,10 @@ function SleepSection({ s }: { s: Settings }) {
       <Card className="p-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Подъём">
-            <input type="time" className="field tabular" value={wake} onChange={(e) => setWake(e.target.value)} />
+            <TimeField title="Подъём" value={wake} onChange={setWake} />
           </Field>
           <Field label="Отбой">
-            <input type="time" className="field tabular" value={bed} onChange={(e) => setBed(e.target.value)} />
+            <TimeField title="Отбой" value={bed} onChange={setBed} />
           </Field>
         </div>
         <div className="flex items-center justify-between mb-3 px-1">
@@ -418,7 +477,7 @@ function GoalsSection({ s }: { s: Settings }) {
       <SectionTitle>Цели</SectionTitle>
       <Card className="p-4">
         <Field label="Дата экзамена SAT">
-          <input type="date" className="field" value={exam} onChange={(e) => setExam(e.target.value)} onBlur={() => updateSettings({ satExamDate: exam || null })} />
+          <DateField title="Дата экзамена SAT" value={exam || null} min={new Date().toISOString().slice(0, 10)} onChange={(v) => { setExam(v ?? ""); void updateSettings({ satExamDate: v }); }} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Цель SAT">

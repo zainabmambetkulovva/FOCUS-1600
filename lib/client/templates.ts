@@ -125,3 +125,17 @@ export async function applyWakeBedToTemplates(wake: string, bed: string, include
   }
   await updateSettings({ wakeTime: wake, bedTime: bed });
 }
+
+/**
+ * «Начать с чистого листа»: убирает пункты всех режимов дня, задачи шаблонов на сегодня и будущие дни
+ * и пункты чек-листа. Прошлые дни, отметки, занятия и учебный прогресс не трогаются.
+ */
+export async function clearScheduleAndChecklist(today: string): Promise<{ items: number; tasks: number; habits: number }> {
+  const items = live(await db().scheduleItem.toArray());
+  const tasks = live(await db().dailyTask.toArray()).filter((t) => t.date >= today && t.source === "template");
+  const habits = live(await db().habit.toArray());
+  await remove("scheduleItem", items.map((i) => i.id));
+  await remove("dailyTask", tasks.map((t) => t.id));
+  await remove("habit", habits.map((h) => h.id));
+  return { items: items.length, tasks: tasks.length, habits: habits.length };
+}
