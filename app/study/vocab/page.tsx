@@ -16,6 +16,7 @@ import { SpeakButton } from "@/components/edu/bits";
 import { dateKey } from "@/lib/time";
 import type { VocabularyWord, WordLang } from "@/lib/types";
 import type { Lang } from "@/lib/edu/types";
+import { SelectField } from "@/components/pickers";
 
 const LANGS: { value: WordLang | "all"; label: string }[] = [
   { value: "all", label: "Все" },
@@ -309,12 +310,17 @@ function AddWordSheet({ open, onClose, existing }: { open: boolean; onClose: () 
   return (
     <Sheet open={open} onClose={onClose} title="Новое слово" full>
       <Field label="Язык">
-        <select className="field" value={language} onChange={(e) => setLanguage(e.target.value as WordLang)}>
-          <option value="en">English</option>
-          <option value="tr">Türkçe</option>
-          <option value="zh">中文</option>
-          <option value="math">Математический термин</option>
-        </select>
+        <SelectField
+          title="Язык"
+          value={language}
+          onChange={(v) => setLanguage(v as WordLang)}
+          options={[
+            { value: "en", label: "English" },
+            { value: "tr", label: "Türkçe" },
+            { value: "zh", label: "中文" },
+            { value: "math", label: "Математический термин" },
+          ]}
+        />
       </Field>
       <Field label="Слово">
         <input className="field" value={word} onChange={(e) => setWord(e.target.value)} autoCapitalize="none" />

@@ -14,6 +14,7 @@ import { SAT_LINKS, SAT_MILESTONES } from "@/lib/defaults";
 import { dateKey, diffDays, formatDateLong, formatDateShort, formatMinutesHuman } from "@/lib/time";
 import type { SATResult, SATTopic } from "@/lib/types";
 import { ErrorJournal } from "@/components/edu/ErrorJournal";
+import { DateField, SelectField } from "@/components/pickers";
 
 type Tab = "overview" | "topics" | "errors" | "history";
 
@@ -259,7 +260,7 @@ function ResultSheet({ open, onClose, hasAny }: { open: boolean; onClose: () => 
         ]}
       />
       <Field label="Дата">
-        <input type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} />
+        <DateField title="Дата теста" value={date || null} max={new Date().toISOString().slice(0, 10)} clearable={false} onChange={(v) => setDate(v ?? "")} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Math (200–800)">
@@ -305,16 +306,12 @@ function PracticeSheet({ open, onClose, topics }: { open: boolean; onClose: () =
     <Sheet open={open} onClose={onClose} title="Тренировка SAT">
       <Segmented value={section} onChange={setSection} className="mb-4" options={[{ value: "math", label: "Math" }, { value: "rw", label: "Reading & Writing" }]} />
       <Field label="Тема (необязательно)">
-        <select className="field" value={topicId} onChange={(e) => setTopicId(e.target.value)}>
-          <option value="">Смешанная практика</option>
-          {topics
-            .filter((t) => t.section === section)
-            .map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-        </select>
+        <SelectField
+          title="Тема"
+          value={topicId}
+          onChange={setTopicId}
+          options={[{ value: "", label: "Смешанная практика" }, ...topics.filter((t) => t.section === section).map((t) => ({ value: t.id, label: t.name, hint: t.domain }))]}
+        />
       </Field>
       <div className="grid grid-cols-3 gap-3">
         <Field label="Минут">
@@ -364,7 +361,7 @@ function ExamDateSheet({ open, onClose, value }: { open: boolean; onClose: () =>
   return (
     <Sheet open={open} onClose={onClose} title="Дата экзамена SAT">
       <Field label="Дата" hint="Актуальные даты — на satsuite.collegeboard.org">
-        <input type="date" className="field" value={d} onChange={(e) => setD(e.target.value)} />
+        <DateField title="Дата экзамена SAT" value={d || null} min={new Date().toISOString().slice(0, 10)} onChange={(v) => setD(v ?? "")} />
       </Field>
       <div className="flex gap-2">
         <Button

@@ -7,11 +7,13 @@ import { categoryColor } from "./Timeline";
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
 import { createTemplate, deleteItem, deleteTemplate, resetTemplateToDefault, saveItem, updateTemplate } from "@/lib/client/templates";
-import { CATEGORIES, CATEGORY_META, DEFAULT_TEMPLATES } from "@/lib/defaults";
+import { DEFAULT_TEMPLATES } from "@/lib/defaults";
 import { findOverlaps, byStart } from "@/lib/schedule";
 import { hhmmToMin, minToHHMM, spanMinutes, crossesMidnight, dateKey } from "@/lib/time";
 import { changeDayMode } from "@/lib/client/actions";
 import type { ScheduleItem, ScheduleTemplate } from "@/lib/types";
+import { SelectField, TimeField } from "@/components/pickers";
+import { categoryOptions } from "@/components/categoryOptions";
 
 const COLORS = ["#8B5CF6", "#6366F1", "#22D3EE", "#10B981", "#F59E0B", "#F472B6", "#EF4444", "#64748B"];
 
@@ -170,21 +172,15 @@ function ItemForm({ item, onClose }: { item: Partial<ScheduleItem>; onClose: () 
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Начало">
-          <input className="field tabular" type="time" value={start} onChange={(ev) => setStart(ev.target.value)} />
+          <TimeField title="Начало" value={start} onChange={setStart} />
         </Field>
         <Field label="Конец" hint={s !== null && e !== null && crossesMidnight(s, e) ? "Заканчивается на следующий день" : undefined}>
-          <input className="field tabular" type="time" value={end} onChange={(ev) => setEnd(ev.target.value)} />
+          <TimeField title="Конец" value={end} onChange={setEnd} />
         </Field>
       </div>
       {s !== null && e !== null && <div className="text-[13px] text-muted -mt-1 mb-3 px-1">Длительность: {spanMinutes(s, e)} мин</div>}
       <Field label="Категория">
-        <select className="field" value={category} onChange={(ev) => setCategory(ev.target.value)}>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_META[c].label}
-            </option>
-          ))}
-        </select>
+        <SelectField title="Категория" value={category} onChange={setCategory} options={categoryOptions(category)} />
       </Field>
       <div className="flex items-center justify-between mb-5 px-1">
         <span>Уведомление</span>

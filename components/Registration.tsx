@@ -9,6 +9,8 @@ import { applyStarterSchedule } from "@/lib/client/seed";
 import { getCreds } from "@/lib/client/device";
 import { STUDY_SUBJECT_IDS, STUDY_SUBJECT_META, chosenSubjects, type StudySubjectId } from "@/lib/starter";
 import type { StudentProfile } from "@/lib/types";
+import { DateField } from "@/components/pickers";
+import { SubjectBadge } from "./SubjectBadge";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -227,7 +229,7 @@ function RegisterForm({ profile, lang, setLang, onExists }: { profile: StudentPr
               <ArrowLeft size={16} /> {ky ? "Артка" : "Назад"}
             </button>
             <Field label={ky ? "Туулган күнү" : "Дата рождения"} hint={err(e2, "birthDate")}>
-              <input className="field" type="date" value={f.birthDate ?? ""} onChange={(e) => set("birthDate", e.target.value || null)} />
+              <DateField title={ky ? "Туулган күнү" : "Дата рождения"} value={f.birthDate} min="1950-01-01" max={new Date().toISOString().slice(0, 10)} startYear={new Date().getFullYear() - 16} placeholder={ky ? "Тандаңыз" : "Выберите дату"} onChange={(v) => set("birthDate", v)} />
             </Field>
             <div className="grid grid-cols-[1fr_96px] gap-3">
               <Field label={ky ? "Мектеп" : "Школа"}>
@@ -255,7 +257,7 @@ function RegisterForm({ profile, lang, setLang, onExists }: { profile: StudentPr
                       on ? "bg-accent-soft border-[var(--accent)] text-fg" : "bg-card border-[var(--line)] text-muted",
                     )}
                   >
-                    <span className="text-[20px]">{m.icon}</span>
+                    <SubjectBadge id={id} size={30} />
                     <span className="leading-tight">{ky ? m.titleKy : m.titleRu}</span>
                   </motion.button>
                 );

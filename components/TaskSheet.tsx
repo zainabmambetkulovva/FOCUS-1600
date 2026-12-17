@@ -4,7 +4,7 @@ import { BookOpen, Check, CornerUpRight, Play, RotateCcw, SkipForward, Trash2 } 
 import { urlFor } from "@/lib/notify-plan";
 import { Button, Field, Sheet, Toggle, useToast } from "./ui";
 import { categoryColor } from "./Timeline";
-import { CATEGORIES, CATEGORY_META, isStudyCategory } from "@/lib/defaults";
+import { CATEGORY_META, isStudyCategory } from "@/lib/defaults";
 import { hhmmToMin, minToHHMM, spanMinutes } from "@/lib/time";
 import type { DailyTask, TaskCompletion } from "@/lib/types";
 import {
@@ -17,6 +17,8 @@ import {
   updateTask,
 } from "@/lib/client/actions";
 import { useRouter } from "next/navigation";
+import { SelectField, TimeField } from "@/components/pickers";
+import { categoryOptions } from "@/components/categoryOptions";
 
 export function TaskSheet({
   task,
@@ -139,20 +141,14 @@ function EditTask({ task, onDone }: { task: DailyTask; onDone: () => void }) {
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Начало">
-          <input className="field tabular" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+          <TimeField title="Начало" value={start} onChange={setStart} />
         </Field>
         <Field label="Конец">
-          <input className="field tabular" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+          <TimeField title="Конец" value={end} onChange={setEnd} />
         </Field>
       </div>
       <Field label="Категория">
-        <select className="field" value={category} onChange={(e) => setCategory(e.target.value)}>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_META[c].label}
-            </option>
-          ))}
-        </select>
+        <SelectField title="Категория" value={category} onChange={setCategory} options={categoryOptions(category)} />
       </Field>
       <div className="flex items-center justify-between mb-4 px-1">
         <span className="text-[15px]">Уведомление</span>
