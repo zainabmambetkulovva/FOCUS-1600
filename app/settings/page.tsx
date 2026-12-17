@@ -107,7 +107,7 @@ function ProfileSection() {
         </Link>
         <Row icon={<Mail size={17} />} title={account?.email ?? "—"} subtitle="Email для входа · нажмите, чтобы изменить" onClick={() => setEmailOpen(true)} />
         <Row icon={<KeyRound size={17} />} title="Сменить пароль" onClick={() => setPwOpen(true)} />
-        <Link href="/ort/admin" className="block">
+        <Link href="/admin" className="block">
           <Row icon={<ShieldCheck size={17} />} title="Админ-панель" subtitle={owner ? "Контент ОРТ" : "Только для администратора: вход по email и паролю"} />
         </Link>
         <Row icon={<LogOut size={17} />} title="Выйти из аккаунта" danger onClick={() => setOutOpen(true)} />

@@ -49,8 +49,9 @@ export async function requireDeviceAuth(req: Request): Promise<{ deviceId: strin
   const creds = parseAuthHeader(req.headers.get("authorization"));
   if (!creds) throw new HttpError(401, "Нет ключа устройства");
   const hash = hashSecret(creds.secret);
-  const device = await prisma.device.findUnique({ where: { id: creds.deviceId }, select: { id: true, secretHash: true, lastSeenAt: true } });
+  const device = await prisma.device.findUnique({ where: { id: creds.deviceId }, select: { id: true, secretHash: true, lastSeenAt: true, account: { select: { disabledAt: true } } } });
   if (!device) throw new HttpError(401, "Неверный ключ устройства");
+  if (device.account?.disabledAt) throw new HttpError(403, "Аккаунт заблокирован администратором");
   let tokenId: string | null = null;
   if (!safeEqualHex(device.secretHash, hash)) {
     const token = await prisma.deviceToken.findUnique({ where: { tokenHash: hash }, select: { id: true, deviceId: true, lastUsedAt: true } });

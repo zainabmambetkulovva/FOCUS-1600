@@ -45,6 +45,7 @@ export async function loginAccount(req: Request, body: { email?: unknown; passwo
     throw new HttpError(401, "Неверный email или пароль");
   }
   await clearFailures(keys);
+  if (account.disabledAt) throw new HttpError(403, "Аккаунт заблокирован администратором");
   const secret = randomBytes(32).toString("base64url");
   const label = typeof body.label === "string" ? body.label.slice(0, 120) : null;
   await prisma.deviceToken.create({ data: { id: randomUUID(), deviceId: account.deviceId, tokenHash: hashSecret(secret), label } });

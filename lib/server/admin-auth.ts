@@ -43,11 +43,13 @@ export async function adminLogin(req: Request, body: { email?: unknown; password
   return { token, expiresAt: Date.now() + SESSION_MS };
 }
 
-export async function requireAdmin(req: Request) {
+/** Проверяет сессию администратора и возвращает её токен. */
+export async function requireAdmin(req: Request): Promise<string> {
   const token = req.headers.get("x-admin-token")?.trim() ?? "";
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new HttpError(401, "Войдите в админ-панель");
   const s = await prisma.adminSession.findUnique({ where: { tokenHash: hashSecret(token) } });
   if (!s || s.expiresAt.getTime() < Date.now()) throw new HttpError(401, "Сессия администратора истекла — войдите снова");
+  return token;
 }
 
 export async function adminLogout(req: Request) {
