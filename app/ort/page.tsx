@@ -133,7 +133,7 @@ export default function OrtHub() {
           <Tile href="/ort/stats" icon={<BarChart3 size={22} className="text-[#10B981]" />} title={t(lang, "stats")} />
           <Tile href="/study/errors" icon={<TriangleAlert size={22} className="text-[#F87171]" />} title={t(lang, "errors")} />
           <Tile href="/ort/profile" icon={<UserRound size={22} className="text-[#8B5CF6]" />} title={t(lang, "profile")} />
-          {owner && <Tile href="/ort/admin" icon={<Settings2 size={22} className="text-muted" />} title={lang === "ky" ? "Мазмунду башкаруу" : "Управление контентом"} />}
+          {owner && <Tile href="/admin" icon={<Settings2 size={22} className="text-muted" />} title={lang === "ky" ? "Мазмунду башкаруу" : "Управление контентом"} />}
         </div>
       </div>
     </div>

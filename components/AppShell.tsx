@@ -63,8 +63,18 @@ function Ready({ children, pathname }: { children: ReactNode; pathname: string |
     void refreshAccount();
   }, []);
   if (profile === undefined || account === undefined) return <Splash />;
-  // Вход обязателен; админ-панель ОРТ открывается отдельно (свой вход).
-  if (!account && !pathname?.startsWith("/ort/admin")) {
+  // Админ-панель — отдельный интерфейс на всю ширину экрана, со своим входом и без нижнего меню.
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/ort/admin")) {
+    return (
+      <>
+        <ThemeSync />
+        <StatusBarShade />
+        {children}
+      </>
+    );
+  }
+  // Вход обязателен.
+  if (!account) {
     return (
       <>
         <ThemeSync />

@@ -67,6 +67,8 @@ model Account {
   passwordHash String
   deviceId     String   @unique
   device       Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  /// Заблокирован администратором: вход и синхронизация запрещены.
+  disabledAt   DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
