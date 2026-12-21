@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
-import { BookOpenText, Calculator, ChevronRight, ClipboardList, Code2, FileBarChart2, Languages, MessagesSquare, Settings2, Target, Timer, TriangleAlert } from "lucide-react";
+import { BookOpenText, Box, Calculator, ChevronRight, ClipboardList, Code2, FileBarChart2, Languages, MessagesSquare, Settings2, Target, Timer, TriangleAlert } from "lucide-react";
 import { Card, PageHeader, ProgressRing, SectionTitle } from "@/components/ui";
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
@@ -43,6 +43,18 @@ export default function StudyHub() {
     <div>
       <PageHeader title="Обучение" subtitle="FOCUS 1600 · программа" />
       <div className="px-4 grid grid-cols-1 gap-3 mt-3">
+        <Link href="/lab">
+          <Card className="p-4 flex items-center gap-4 relative overflow-hidden">
+            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl opacity-25 bg-[#8B5CF6]" />
+            <div className="h-[72px] w-[72px] rounded-full bg-[#8B5CF6]/15 flex items-center justify-center shrink-0"><Box size={32} className="text-[#8B5CF6]" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[13px] font-semibold text-[#8B5CF6]">Interactive 3D</div>
+              <div className="text-[17px] font-bold">3D-лаборатория</div>
+              <div className="text-[12px] text-muted">Геометрия, биология, география, химия, физика</div>
+            </div>
+            <ChevronRight className="text-muted" size={18} />
+          </Card>
+        </Link>
         {pick("ort") && (
           <Link href="/ort">
           <Card className="p-4 flex items-center gap-4 relative overflow-hidden">

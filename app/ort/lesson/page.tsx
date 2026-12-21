@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, ClipboardCheck, Lightbulb, XCircle } from "lucide-react";
+import { Box, CheckCircle2, ClipboardCheck, Lightbulb, XCircle } from "lucide-react";
 import { Button, Card, Pill, cn } from "@/components/ui";
 import { BackHeader } from "@/components/edu/BackHeader";
 import { Rich } from "@/components/edu/Rich";
 import { Notice, useLang, useProfile } from "@/components/ort/common";
 import { loadLesson, logLessonPractice, tr, type OrtLessonFull } from "@/lib/client/ort";
 import { t } from "@/lib/ort/i18n";
+import { sceneById } from "@/lib/lab/scenes";
 import type { LessonBody, PracticeItem, UiLang, Visual } from "@/lib/ort/types";
 
 export default function Page() {
@@ -108,7 +109,7 @@ function LessonBodyView({ body, lang, topicId, lessonId }: { body: LessonBody; l
         <Part n={next()} title={t(lang, "visuals")}>
           <div className="grid gap-4">
             {body.visuals.map((v, i) => (
-              <VisualView key={i} v={v} />
+              <VisualView key={i} v={v} lang={lang} />
             ))}
           </div>
         </Part>
@@ -162,7 +163,7 @@ function LessonBodyView({ body, lang, topicId, lessonId }: { body: LessonBody; l
   );
 }
 
-function VisualView({ v }: { v: Visual }) {
+function VisualView({ v, lang }: { v: Visual; lang: UiLang }) {
   if (v.type === "table")
     return (
       <div>
@@ -203,6 +204,19 @@ function VisualView({ v }: { v: Visual }) {
         {v.caption && <figcaption className="text-[12px] text-muted mt-1">{v.caption}</figcaption>}
       </figure>
     );
+  if (v.type === "scene3d") {
+    const sc = sceneById(v.sceneId);
+    if (!sc) return null;
+    const ky = lang === "ky";
+    return (
+      <Link href={`/lab?scene=${sc.id}`} className="block rounded-2xl bg-accent-soft p-4">
+        <div className="text-[12px] font-semibold text-accent uppercase tracking-[0.06em] flex items-center gap-1.5"><Box size={14} /> {ky ? "3D-көрүнүш" : "3D-сцена"}</div>
+        <div className="font-bold text-[16px] mt-1">{ky ? sc.titleKy : sc.titleRu}</div>
+        <div className="text-[13px] text-muted mt-0.5">{v.caption || (ky ? sc.descKy : sc.descRu)}</div>
+        <div className="text-[14px] font-semibold text-accent mt-2">{ky ? "Ачуу →" : "Открыть →"}</div>
+      </Link>
+    );
+  }
   const max = Math.max(...v.items.map((i) => i.value), 1);
   return (
     <div>

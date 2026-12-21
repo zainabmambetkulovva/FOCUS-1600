@@ -77,6 +77,8 @@ export const visualSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("table"), title: text(200).default(""), headers: z.array(text(200)).max(8), rows: z.array(z.array(text(300)).max(8)).max(40) }),
   z.object({ type: z.literal("steps"), title: text(200).default(""), items: z.array(text(500)).min(1).max(12) }),
   z.object({ type: z.literal("image"), assetId: z.string().max(100), caption: text(300).default("") }),
+  /** Интерактивная 3D-сцена из 3D-лаборатории (/lab). */
+  z.object({ type: z.literal("scene3d"), sceneId: z.string().regex(/^[a-z0-9-]{1,40}$/), caption: text(300).default("") }),
   z.object({ type: z.literal("bars"), title: text(200).default(""), items: z.array(z.object({ label: text(60), value: z.number().min(0).max(1_000_000) })).min(1).max(12), unit: text(10).default("") }),
 ]);
 export type Visual = z.infer<typeof visualSchema>;

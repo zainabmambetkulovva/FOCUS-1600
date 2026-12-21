@@ -91,7 +91,7 @@ function Ready({ children, pathname }: { children: ReactNode; pathname: string |
       <ThemeSync />
       <StatusBarShade />
       <motion.main key={pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} className={hideNav ? "" : "pb-nav"}>
-        <div className="mx-auto max-w-lg">{children}</div>
+        <div className={pathname?.startsWith("/lab") ? "mx-auto max-w-5xl" : "mx-auto max-w-lg"}>{children}</div>
       </motion.main>
       {!hideNav && <BottomNav />}
     </>
