@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarClock, GraduationCap, Home, MessageCircle } from "lucide-react";
+import { CalendarClock, GraduationCap, Home, MessageCircle, UserRound } from "lucide-react";
 import { cn } from "./ui";
 import { Lori } from "./Lori";
 
@@ -10,12 +10,15 @@ export const TABS = [
   { href: "/schedule", label: "Расписание", icon: CalendarClock },
   { href: "/study", label: "Обучение", icon: GraduationCap },
   { href: "/talk", label: "Разговор", icon: MessageCircle },
+  { href: "/profile", label: "Профиль", icon: UserRound },
 ];
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   // 3D-лаборатория и ОРТ — часть «Обучения»
   if (href === "/study") return pathname.startsWith("/study") || pathname.startsWith("/ort") || pathname.startsWith("/lab");
+  // настройки и статистика — внутри профиля
+  if (href === "/profile") return pathname.startsWith("/profile") || pathname.startsWith("/settings") || pathname.startsWith("/stats");
   return pathname.startsWith(href);
 }
 
@@ -24,14 +27,14 @@ export function BottomNav() {
   const pathname = usePathname() || "/";
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 safe-bottom" aria-label="Основная навигация">
-      <div className="mx-auto max-w-lg bg-[var(--glass)] backdrop-blur-xl rounded-t-[30px] border border-b-0 border-[var(--line)] shadow-[0_-10px_30px_rgba(40,30,160,0.14)] px-2 pt-2 pb-2 grid grid-cols-4 gap-1">
+      <div className="mx-auto max-w-lg bg-[var(--glass)] backdrop-blur-xl rounded-t-[30px] border border-b-0 border-[var(--line)] shadow-[0_-10px_30px_rgba(40,30,160,0.14)] px-2 pt-2 pb-2 grid grid-cols-5 gap-0.5">
         {TABS.map((t) => {
           const active = isActive(pathname, t.href);
           const Icon = t.icon;
           return (
             <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center justify-center gap-0.5 h-[56px] rounded-[20px] transition-colors", active ? "bg-accent-soft text-accent" : "text-muted")}>
               <Icon size={22} strokeWidth={active ? 2.4 : 1.9} />
-              <span className={cn("text-[11px]", active ? "font-extrabold" : "font-semibold")}>{t.label}</span>
+              <span className={cn("text-[10.5px]", active ? "font-extrabold" : "font-semibold")}>{t.label}</span>
             </Link>
           );
         })}
@@ -59,7 +62,6 @@ export function SideNav() {
           </Link>
         );
       })}
-      <Link href="/settings" className={cn("flex items-center gap-3 h-11 px-3.5 rounded-[18px] text-[13px] mt-1", pathname.startsWith("/settings") || pathname.startsWith("/stats") ? "bg-white/20 font-bold" : "text-white/80 hover:bg-white/10")}>Профиль и настройки</Link>
       <div className="mt-auto flex justify-center pb-2"><Lori mood="wave" size={104} /></div>
     </aside>
   );

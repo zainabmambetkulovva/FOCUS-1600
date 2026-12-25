@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Download, FileJson, FileSpreadsheet } from "lucide-react";
-import { Button, Card, PageHeader, Segmented, SectionTitle, cn, useToast } from "@/components/ui";
+import { BackHeader } from "@/components/edu/BackHeader";
+import { Button, Card, Segmented, SectionTitle, cn, useToast } from "@/components/ui";
 import { db } from "@/lib/client/db";
 import { live } from "@/lib/client/store";
 import { useNow } from "@/lib/client/hooks";
@@ -135,7 +136,7 @@ export default function StatsPage() {
 
   return (
     <div>
-      <PageHeader title="Статистика" subtitle="Реальный прогресс" mood="wow" />
+      <BackHeader title="Статистика" sub="Профиль" href="/profile" />
       <div className="px-4 mt-2">
         <Segmented
           value={range}

@@ -38,7 +38,7 @@ import { SubjectBadge } from "@/components/SubjectBadge";
 import { changeAccountEmail, changeAccountPassword, getAccount, logoutAccount } from "@/lib/client/auth";
 import { saveProfile } from "@/lib/client/ort";
 import { STUDY_SUBJECT_IDS, STUDY_SUBJECT_META, chosenSubjects, type StudySubjectId } from "@/lib/starter";
-import { Button, Card, ConfirmSheet, Field, Group, PageHeader, Row, Segmented, SectionTitle, Sheet, Toggle, cn, useToast } from "@/components/ui";
+import { Button, Card, ConfirmSheet, Field, Group, Row, Segmented, SectionTitle, Sheet, Toggle, cn, useToast } from "@/components/ui";
 import { ModeSheet } from "@/components/ModeSheet";
 import { useNow, useSettings, useSyncState } from "@/lib/client/hooks";
 import { updateSettings } from "@/lib/client/actions";
@@ -52,6 +52,7 @@ import { decryptBackup, downloadFile, encryptBackup, exportAllJson, importBackup
 import { currentSubscription, disablePush, enablePush, getServerStatus, pushSupport, sendTestPush, type ServerStatus } from "@/lib/client/push";
 import { dateKey, formatClock, formatDateShort } from "@/lib/time";
 import type { Settings } from "@/lib/types";
+import { BackHeader } from "@/components/edu/BackHeader";
 import { DateField, TimeField } from "@/components/pickers";
 
 export default function SettingsPage() {
@@ -59,7 +60,7 @@ export default function SettingsPage() {
   if (!settings) return null;
   return (
     <div>
-      <PageHeader title="Настройки" subtitle="BILORA" mood="love" />
+      <BackHeader title="Настройки" sub="Профиль" href="/profile" />
       <div className="px-4">
         <ProfileSection />
         <DaySection />
