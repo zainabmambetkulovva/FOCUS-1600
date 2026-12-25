@@ -10,7 +10,7 @@ import { HttpError } from "./auth";
  * поэтому есть собственный лимит на ученика и честное сообщение при отказе Groq.
  */
 const GROQ = process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1";
-export const CHAT_MODEL = () => process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+export const CHAT_MODEL = () => process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 export const STT_MODEL = () => process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo";
 
 const HOURLY_LIMIT = 40;
@@ -56,7 +56,9 @@ async function groqFetch(path: string, init: RequestInit, timeoutMs: number): Pr
 }
 
 function groqError(res: Response): HttpError {
+  void res.clone().text().then((t) => console.error("groq error", res.status, t.slice(0, 300))).catch(() => {});
   if (res.status === 429) return new HttpError(429, "Бесплатный лимит ИИ на сейчас исчерпан. Подождите немного и повторите.");
+  if (res.status === 404 || res.status === 400) return new HttpError(502, "Сервис ИИ не принял запрос. Возможно, модель отключена: владельцу нужно проверить GROQ_MODEL.");
   if (res.status === 401 || res.status === 403) return new HttpError(503, "Ключ ИИ отклонён сервером Groq. Владельцу нужно проверить GROQ_API_KEY.");
   return new HttpError(502, "Сервис ИИ временно недоступен.");
 }
@@ -77,7 +79,10 @@ export async function talk(deviceId: string, input: z.infer<typeof talkInput>) {
   const history = session ? await prisma.talkMessage.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "desc" }, take: 16 }) : [];
   const messages: Msg[] = [{ role: "system", content: SYSTEM }, ...history.reverse().map((m) => ({ role: m.role as "user" | "assistant", content: m.content })), { role: "user", content: input.text }];
 
-  const res = await groqFetch("/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: CHAT_MODEL(), messages, temperature: 0.4, max_tokens: 700 }) }, 25_000);
+  const model = CHAT_MODEL();
+  // gpt-oss сначала «рассуждает»: рассуждения тратят тот же лимит токенов, поэтому усилие низкое и запас больше.
+  const reasoning = model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low", include_reasoning: false } : {};
+  const res = await groqFetch("/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, messages, temperature: 0.4, max_completion_tokens: 2000, ...reasoning }) }, 25_000);
   if (!res.ok) throw groqError(res);
   const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const reply = json.choices?.[0]?.message?.content?.trim();
