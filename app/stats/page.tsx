@@ -135,7 +135,7 @@ export default function StatsPage() {
 
   return (
     <div>
-      <PageHeader title="Статистика" subtitle="Реальный прогресс" />
+      <PageHeader title="Статистика" subtitle="Реальный прогресс" mood="wow" />
       <div className="px-4 mt-2">
         <Segmented
           value={range}
@@ -151,9 +151,9 @@ export default function StatsPage() {
 
       <div className="px-4 mt-4 grid grid-cols-2 gap-3">
         <BigStat label="Учёба всего" value={formatMinutesHuman(t.study)} color="#22D3EE" />
-        <BigStat label="Математика + SAT Math" value={formatMinutesHuman(t.math)} color="#6366F1" />
+        <BigStat label="Математика + SAT Math" value={formatMinutesHuman(t.math)} color="#3F33D6" />
         <BigStat label="Языки (EN · TR · ZH)" value={formatMinutesHuman(t.langs)} color="#F43F5E" />
-        <BigStat label="C++" value={formatMinutesHuman(t.cpp)} color="#8B5CF6" />
+        <BigStat label="C++" value={formatMinutesHuman(t.cpp)} color="#5B52FF" />
         <BigStat label="Продуктивное время" value={formatMinutesHuman(t.productive)} color="#22D3EE" />
         <BigStat label="Выполнение плана" value={`${t.avgPct}%`} color="#34D399" />
         <BigStat label="Задач выполнено" value={String(t.done)} color="#F59E0B" />
@@ -221,7 +221,7 @@ export default function StatsPage() {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis domain={[400, 1600]} tick={axisTick} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Line type="monotone" dataKey="total" name="Балл" stroke="#8B5CF6" strokeWidth={3} dot={{ r: 4, fill: "#8B5CF6" }} />
+                  <Line type="monotone" dataKey="total" name="Балл" stroke="#5B52FF" strokeWidth={3} dot={{ r: 4, fill: "#5B52FF" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -240,7 +240,7 @@ export default function StatsPage() {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis domain={[0, 100]} tick={axisTick} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="stepAfter" dataKey="pct" name="План, %" stroke="#6366F1" strokeWidth={2.5} fill="#6366F133" />
+                  <Area type="stepAfter" dataKey="pct" name="План, %" stroke="#3F33D6" strokeWidth={2.5} fill="#3F33D633" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -262,7 +262,7 @@ export default function StatsPage() {
                   <Tooltip contentStyle={tooltipStyle} formatter={(v) => minToHHMM(Number(v))} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Line yAxisId="w" type="monotone" dataKey="wake" name="Подъём" stroke="#F59E0B" strokeWidth={2} connectNulls dot={{ r: 3 }} />
-                  <Line yAxisId="b" type="monotone" dataKey="bed" name="Отбой" stroke="#7C3AED" strokeWidth={2} connectNulls dot={{ r: 3 }} />
+                  <Line yAxisId="b" type="monotone" dataKey="bed" name="Отбой" stroke="#4F46FF" strokeWidth={2} connectNulls dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -329,7 +329,7 @@ function Heatmap({ days }: { days: { date: string; pct: number | null; excused: 
     if (d.pct >= 40) return 2;
     return 1;
   };
-  const colors: Record<string, string> = { 0: "var(--ring-track)", 1: "#4C1D9588", 2: "#6D28D9", 3: "#8B5CF6", 4: "#C4B5FD", ex: "#64748B55" };
+  const colors: Record<string, string> = { 0: "var(--ring-track)", 1: "#4C1D9588", 2: "#6D28D9", 3: "#5B52FF", 4: "#C4B5FD", ex: "#64748B55" };
   return (
     <div>
       <div className="overflow-x-auto no-scrollbar" dir="rtl">

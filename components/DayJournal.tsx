@@ -44,7 +44,7 @@ export function DayJournal({ date, plan }: { date: string; plan?: DailyPlan }) {
           {[0, 15, 30].map((v) => (
             <button
               key={v}
-              className="h-[46px] px-3.5 rounded-[14px] bg-card-2 hairline text-[14px] font-semibold shrink-0"
+              className="h-[46px] px-3.5 rounded-[26px] bg-card-2 hairline text-[14px] font-semibold shrink-0"
               onClick={() => {
                 setSocial(String(v));
                 void updatePlanFields(date, { socialMinutes: v });

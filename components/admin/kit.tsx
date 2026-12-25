@@ -27,7 +27,7 @@ export function fmtMinutes(m: number) {
 
 export function Stat({ label, value, hint, accent }: { label: string; value: ReactNode; hint?: string; accent?: string }) {
   return (
-    <div className="rounded-[18px] bg-card hairline p-4 min-w-0">
+    <div className="rounded-[26px] bg-card hairline p-4 min-w-0">
       <div className="text-[12px] text-muted font-semibold uppercase tracking-[0.06em] truncate">{label}</div>
       <div className="text-[26px] font-bold mt-1 leading-none" style={accent ? { color: accent } : undefined}>
         {value}
@@ -39,7 +39,7 @@ export function Stat({ label, value, hint, accent }: { label: string; value: Rea
 
 export function Panel({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-[20px] bg-card hairline min-w-0", className)}>
+    <section className={cn("rounded-[26px] bg-card hairline min-w-0", className)}>
       {(title || action) && (
         <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
           {title && <h2 className="text-[15px] font-bold">{title}</h2>}

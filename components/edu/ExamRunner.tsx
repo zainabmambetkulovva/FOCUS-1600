@@ -3,6 +3,7 @@
  * Прохождение теста: правильные ответы НЕ показываются до отправки. Черновик ответов сохраняется локально
  * (переживает перезагрузку). После отправки — разбор, ошибки в журнал, навыки, пересдача.
  */
+import { Lori, moodForScore } from "@/components/Lori";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -127,7 +128,7 @@ export function ExamRunner({ def, testOut }: { def: AssessmentDef; testOut: bool
           <Card className="p-5">
             <Rich as="p" text={def.description} className="text-[15px]" />
             <div className="flex flex-wrap gap-1.5 mt-3">
-              <Pill color="#8B5CF6">{assessmentItems(def, "preview").length} заданий</Pill>
+              <Pill color="#5B52FF">{assessmentItems(def, "preview").length} заданий</Pill>
               {def.timeLimitSec && (
                 <Pill color="#F59E0B">
                   <Clock size={11} /> {Math.round(def.timeLimitSec / 60)} мин
@@ -278,6 +279,7 @@ function Results({ def, items, draft, result, rate, onRetry, backHref }: { def: 
       <Card className="p-5 text-center">
         {result.total > 0 ? (
           <>
+            <div className="flex justify-center mb-2"><Lori mood={moodForScore(result.scorePct)} size={96} bodyOnly /></div>
             <div className={cn("text-[48px] font-bold tabular leading-none", def.passPct > 0 ? (result.passed ? "text-success" : "text-danger") : "")}>{result.scorePct}%</div>
             <div className="text-[14px] text-muted mt-1">
               Верно {result.correct} из {result.total}

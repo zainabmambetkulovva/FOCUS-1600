@@ -74,7 +74,7 @@ export default function CppRoadmap() {
                   <div
                     className={cn(
                       "h-9 w-9 rounded-full flex items-center justify-center text-[13px] font-bold z-10",
-                      st === "passed" ? "bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] text-white" : st === "learning" ? "bg-accent-soft text-accent ring-2 ring-accent" : "bg-card text-muted hairline",
+                      st === "passed" ? "bg-gradient-to-br from-[#5B52FF] to-[#3F33D6] text-white" : st === "learning" ? "bg-accent-soft text-accent ring-2 ring-accent" : "bg-card text-muted hairline",
                     )}
                   >
                     {st === "passed" ? <Check size={16} strokeWidth={3} /> : t.sortOrder}

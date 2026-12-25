@@ -36,7 +36,7 @@ export function buildStarterTemplates(subjects: StudySubjectId[]): TemplateSeed[
   const names = STUDY_SUBJECT_IDS.filter((s) => subjects.includes(s)).map((s) => STUDY_SUBJECT_META[s].titleRu);
   const desc = names.length ? `Мои предметы: ${names.join(", ")}. Добавьте свои занятия.` : "Добавьте свои занятия.";
   return [
-    { code: "У", name: "Учебный день", description: desc, color: "#8B5CF6", hasSchool: true, hasWork: false, isWeekend: false, items: [] },
+    { code: "У", name: "Учебный день", description: desc, color: "#5B52FF", hasSchool: true, hasWork: false, isWeekend: false, items: [] },
     { code: "В", name: "Выходной", description: desc, color: "#10B981", hasSchool: false, hasWork: false, isWeekend: true, items: [] },
   ];
 }

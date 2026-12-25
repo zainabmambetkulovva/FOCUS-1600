@@ -43,7 +43,7 @@ function LessonPage() {
       <BackHeader title={tr(L, lesson)} sub={t(L, "lesson")} href={`/ort/topic?id=${lesson.topicId}`} />
       <div className="px-4 mt-3 grid grid-cols-1 gap-3">
         <div className="flex gap-2 flex-wrap">
-          <Pill color="#8B5CF6">{lesson.minutes} {t(L, "min")}</Pill>
+          <Pill color="#5B52FF">{lesson.minutes} {t(L, "min")}</Pill>
           {lesson.starter && <Pill color="#F59E0B">{t(L, "starter")}</Pill>}
         </div>
         {bodyLang !== want && <Notice tone="warn">{t(want, "explainFallback")}</Notice>}

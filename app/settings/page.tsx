@@ -59,7 +59,7 @@ export default function SettingsPage() {
   if (!settings) return null;
   return (
     <div>
-      <PageHeader title="Настройки" subtitle="FOCUS 1600" />
+      <PageHeader title="Настройки" subtitle="BILORA" mood="love" />
       <div className="px-4">
         <ProfileSection />
         <DaySection />
@@ -70,7 +70,7 @@ export default function SettingsPage() {
         <SyncSection />
         <DataSection />
         <InstallSection />
-        <p className="text-center text-[12px] text-faint mt-8 mb-4">FOCUS 1600 · v1.0 · Часовой пояс Asia/Bishkek (UTC+6)</p>
+        <p className="text-center text-[12px] text-faint mt-8 mb-4">BILORA · v1.0 · Часовой пояс Asia/Bishkek (UTC+6)</p>
       </div>
     </div>
   );
@@ -455,7 +455,7 @@ function AppearanceSection({ s }: { s: Settings }) {
         </div>
         <Segmented
           value={s.theme}
-          onChange={(v) => updateSettings({ theme: v })}
+          onChange={(v) => { try { localStorage.setItem("focus1600.theme.chosen", "1"); } catch { /* ignore */ } updateSettings({ theme: v }); }}
           options={[
             { value: "dark", label: "Тёмная" },
             { value: "light", label: "Светлая" },

@@ -40,7 +40,7 @@ export const MATH: SubjectDef = {
   title: "Mathematics",
   titleRu: "Математика",
   icon: "📐",
-  color: "#6366F1",
+  color: "#3F33D6",
   gradient: ["#818CF8", "#4338CA"],
   startLevel: "9 класс",
   targetLevel: "SAT Math 800",

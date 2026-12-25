@@ -22,7 +22,7 @@ const TEMPLATES: Record<Exclude<Entity, "summary" | "asset">, Record<string, unk
   test: { id: "test-new", kind: "topic", subjectId: null, titleRu: "", titleKy: "", descriptionRu: "", descriptionKy: "", parts: [{ titleRu: "", titleKy: "", topicIds: [], count: 10, minutes: null }], minutes: 20, passPct: 0, verified: false, year: null, sourceNote: "", published: false, sortOrder: 100 },
   topic: { id: "", subjectId: "", sectionId: "", titleRu: "", titleKy: "", descriptionRu: "", descriptionKy: "", prerequisites: [], sortOrder: 0, published: true },
   section: { id: "", subjectId: "", titleRu: "", titleKy: "", descriptionRu: "", descriptionKy: "", sortOrder: 0, published: true },
-  subject: { id: "", kind: "subject", titleRu: "", titleKy: "", descriptionRu: "", descriptionKy: "", icon: "📘", color: "#8B5CF6", langs: ["ru", "ky"], sortOrder: 0, published: true },
+  subject: { id: "", kind: "subject", titleRu: "", titleKy: "", descriptionRu: "", descriptionKy: "", icon: "📘", color: "#5B52FF", langs: ["ru", "ky"], sortOrder: 0, published: true },
   passage: { id: "", subjectId: "main", lang: "ru", title: "", text: "", source: "focus", sourceNote: "Авторский текст FOCUS 1600", published: true },
 };
 
@@ -96,7 +96,7 @@ function EntityList({ entity, secret }: { entity: Exclude<Entity, "summary" | "a
                 <div className="font-mono text-[12px] text-muted">{d.id as string}</div>
                 <div className="text-[14px] line-clamp-2">{title}</div>
                 <div className="flex gap-1.5 mt-1 flex-wrap">
-                  <Pill color={x.meta.origin === "admin" ? "#22D3EE" : "#8B5CF6"}>{x.meta.origin === "admin" ? "админ" : "seed"}</Pill>
+                  <Pill color={x.meta.origin === "admin" ? "#22D3EE" : "#5B52FF"}>{x.meta.origin === "admin" ? "админ" : "seed"}</Pill>
                   {x.meta.editedAt && <Pill color="#F59E0B">изменено</Pill>}
                   {entity === "test" && <Pill color={d.verified ? "#10B981" : "#F59E0B"}>{d.verified ? "подтверждено" : "не подтверждено"}</Pill>}
                   {entity === "question" && <Pill color={d.source === "official" ? "#10B981" : "#8A8FA3"}>{d.source === "official" ? "официальное" : "FOCUS"}</Pill>}

@@ -108,7 +108,7 @@ export function HanziBox({ char, size = 200 }: { char: string; size?: number }) 
           height: size,
           padding: 8,
           showOutline: true,
-          strokeColor: "#8B5CF6",
+          strokeColor: "#5B52FF",
           radicalColor: "#F59E0B",
           outlineColor: "rgba(148,151,165,0.35)",
           drawingColor: "#22D3EE",

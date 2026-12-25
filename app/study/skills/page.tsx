@@ -1,4 +1,5 @@
 "use client";
+import { SubjectIcon } from "@/components/Icon3D";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BackHeader } from "@/components/edu/BackHeader";
 import { SkillList } from "@/components/edu/SkillList";
@@ -18,7 +19,7 @@ export default function SkillsPage() {
           SUBJECTS.map((s) => (
             <div key={s.id}>
               <SectionTitle>
-                {s.icon} {s.titleRu}
+                <span className="inline-flex items-center gap-2"><SubjectIcon icon={s.icon} size={22} />{s.titleRu}</span>
               </SectionTitle>
               <SkillList views={skillViews(s.id, rows)} />
             </div>

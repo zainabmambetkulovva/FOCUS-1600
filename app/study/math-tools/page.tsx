@@ -63,7 +63,7 @@ function Formulas() {
                 <Card key={f.id} className="p-3">
                   <div className="flex items-center gap-2">
                     <div className="text-[13px] font-semibold text-accent flex-1">{f.title}</div>
-                    {f.sat && <span className="text-[10px] font-bold text-[#8B5CF6]">SAT</span>}
+                    {f.sat && <span className="text-[10px] font-bold text-[#5B52FF]">SAT</span>}
                   </div>
                   <Rich as="div" text={`$${f.latex}$`} className="text-[16px] mt-1 overflow-x-auto" />
                   <Rich as="div" text={f.usage} className="text-[12px] text-muted mt-1" />
@@ -164,7 +164,7 @@ function Graph() {
               </text>
             </g>
           ))}
-          <path d={path} fill="none" stroke="#8B5CF6" strokeWidth={2.6} strokeLinecap="round" />
+          <path d={path} fill="none" stroke="#5B52FF" strokeWidth={2.6} strokeLinecap="round" />
           {fn === "quad" && Math.abs(p.h) <= R && Math.abs(p.q) <= R && <circle cx={sx(p.h)} cy={sy(p.q)} r={4} fill="#F59E0B" />}
         </svg>
         <div className="grid gap-2 mt-3">

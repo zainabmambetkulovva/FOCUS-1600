@@ -1,4 +1,5 @@
 "use client";
+import { SubjectIcon } from "@/components/Icon3D";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BarChart3, ChevronRight, ClipboardList, Route, Settings2, Sparkles, TriangleAlert, UserRound } from "lucide-react";
@@ -35,7 +36,7 @@ export default function OrtHub() {
         {!loading && !catalog && <Notice tone="warn">{t(lang, "needInternet")}</Notice>}
 
         <Card className="p-4 relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl opacity-25 bg-[#8B5CF6]" />
+          <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl opacity-25 bg-[#5B52FF]" />
           <div className="flex items-center gap-2 text-[13px] font-semibold text-accent">
             <Sparkles size={16} /> {t(lang, "diagnostic")} · 60
           </div>
@@ -102,7 +103,7 @@ export default function OrtHub() {
                 <Link key={s.id} href={`/ort/subject?id=${s.id}`}>
                   <Card className="p-4">
                     <div className="flex items-center gap-3">
-                      <div className="text-[26px]">{s.icon}</div>
+                      <SubjectIcon icon={s.icon} size={44} />
                       <div className="flex-1 min-w-0">
                         <div className="text-[16px] font-bold truncate">{tr(lang, s)}</div>
                         <div className="text-[12px] text-muted">
@@ -119,7 +120,7 @@ export default function OrtHub() {
           {catalog && !(profile?.ortSubjects?.length) && (
             <Link href="/ort/profile">
               <Card className="p-4 flex items-center gap-3">
-                <Pill color="#8B5CF6">+</Pill>
+                <Pill color="#5B52FF">+</Pill>
                 <div className="flex-1 text-[14px]">{t(lang, "subjectTests")}: {t(lang, "chooseSubjects").toLowerCase()}</div>
                 <ChevronRight className="text-muted" size={18} />
               </Card>
@@ -132,7 +133,7 @@ export default function OrtHub() {
           <Tile href="/ort/route" icon={<Route size={22} className="text-[#22D3EE]" />} title={t(lang, "route")} />
           <Tile href="/ort/stats" icon={<BarChart3 size={22} className="text-[#10B981]" />} title={t(lang, "stats")} />
           <Tile href="/study/errors" icon={<TriangleAlert size={22} className="text-[#F87171]" />} title={t(lang, "errors")} />
-          <Tile href="/ort/profile" icon={<UserRound size={22} className="text-[#8B5CF6]" />} title={t(lang, "profile")} />
+          <Tile href="/ort/profile" icon={<UserRound size={22} className="text-[#5B52FF]" />} title={t(lang, "profile")} />
           {owner && <Tile href="/admin" icon={<Settings2 size={22} className="text-muted" />} title={lang === "ky" ? "Мазмунду башкаруу" : "Управление контентом"} />}
         </div>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { Lori } from "@/components/Lori";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -25,15 +26,8 @@ export function AuthScreen({ profile }: { profile: StudentProfile }) {
   return (
     <div className="min-h-dvh mx-auto max-w-lg px-5 safe-top pb-10">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="pt-8 pb-6 text-center">
-        <motion.div
-          initial={{ scale: 0.6, rotate: -8 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 260, damping: 18 }}
-          className="mx-auto h-16 w-16 rounded-[20px] bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] flex items-center justify-center text-white font-black text-[22px] glow"
-        >
-          F
-        </motion.div>
-        <div className="mt-3 text-[12px] tracking-[0.3em] text-muted font-semibold">FOCUS 1600</div>
+        <Lori mood="wave" size={110} />
+        <div className="mt-3 text-[18px] tracking-[0.3em] text-accent font-extrabold">BILORA</div>
         <div className="mt-1 text-[14px] text-muted">{ky ? "ЖРТ, SAT жана тилдерге даярдануу" : "Подготовка к ОРТ, SAT и языкам"}</div>
       </motion.div>
 

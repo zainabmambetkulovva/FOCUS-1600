@@ -57,7 +57,7 @@ function Inner() {
       <header className="safe-top pt-2 pb-3 flex items-center gap-2">
         <Link href="/study" className="h-9 w-9 rounded-full bg-card hairline flex items-center justify-center shrink-0" aria-label={t("Назад", "Артка")}><ChevronLeft size={18} /></Link>
         <div>
-          <div className="text-[11px] text-muted uppercase tracking-[0.08em]">FOCUS 1600</div>
+          <div className="text-[11px] text-muted uppercase tracking-[0.08em]">BILORA</div>
           <h1 className="text-[26px] font-bold tracking-tight leading-tight">{t("3D-лаборатория", "3D-лаборатория")}</h1>
         </div>
       </header>

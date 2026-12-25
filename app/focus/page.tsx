@@ -52,7 +52,7 @@ export default function FocusPage() {
       <div className="absolute inset-0 pointer-events-none">
         <motion.div
           className="absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]"
-          style={{ background: "radial-gradient(circle, #8B5CF6 0%, #6366F1 60%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, #5B52FF 0%, #3F33D6 60%, transparent 70%)" }}
           animate={{ opacity: session?.status === "running" ? [0.25, 0.4, 0.25] : 0.12, scale: session?.status === "running" ? [1, 1.08, 1] : 1 }}
           transition={{ duration: 6, repeat: Infinity }}
         />
@@ -80,7 +80,7 @@ export default function FocusPage() {
               <RotateCcw size={20} />
             </motion.button>
             {session.status === "running" ? (
-              <motion.button whileTap={{ scale: 0.9 }} onClick={() => pauseSession(session.id)} aria-label="Пауза" className="h-20 w-20 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] text-white flex items-center justify-center glow">
+              <motion.button whileTap={{ scale: 0.9 }} onClick={() => pauseSession(session.id)} aria-label="Пауза" className="h-20 w-20 rounded-full bg-gradient-to-br from-[#5B52FF] to-[#3F33D6] text-white flex items-center justify-center glow">
                 <Pause size={30} fill="currentColor" />
               </motion.button>
             ) : (
@@ -91,7 +91,7 @@ export default function FocusPage() {
                   void resumeSession(session.id);
                 }}
                 aria-label="Продолжить"
-                className="h-20 w-20 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] text-white flex items-center justify-center glow"
+                className="h-20 w-20 rounded-full bg-gradient-to-br from-[#5B52FF] to-[#3F33D6] text-white flex items-center justify-center glow"
               >
                 <Play size={30} fill="currentColor" className="ml-1" />
               </motion.button>

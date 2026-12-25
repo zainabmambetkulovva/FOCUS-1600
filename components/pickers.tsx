@@ -35,7 +35,7 @@ function Panel({ open, onClose, title, children }: { open: boolean; onClose: () 
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="relative w-full max-w-md bg-elev hairline rounded-t-[28px] sm:rounded-[28px] flex flex-col max-h-[80dvh] shadow-2xl"
+            className="relative w-full max-w-md bg-elev hairline rounded-t-[32px] sm:rounded-[28px] flex flex-col max-h-[80dvh] shadow-2xl"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
@@ -338,7 +338,7 @@ function CalendarBody({ value, min, max, startYear, clearable, onPick }: { value
                     onClick={() => onPick(k)}
                     className={cn(
                       "h-11 rounded-xl text-[15px] tabular font-medium transition-colors",
-                      on ? "bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] text-white font-bold" : k === today ? "text-accent font-bold bg-accent-soft" : "text-fg active:bg-card-2",
+                      on ? "bg-gradient-to-br from-[#5B52FF] to-[#3F33D6] text-white font-bold" : k === today ? "text-accent font-bold bg-accent-soft" : "text-fg active:bg-card-2",
                       !ok && "opacity-25",
                     )}
                   >
@@ -433,7 +433,7 @@ function TimeBody({ value, step, onPick }: { value: string; step: number; onPick
         {col(hRef, Array.from({ length: 24 }, (_, i) => i), h, setH)}
         {col(mRef, minutes, mi, setMi)}
       </div>
-      <button type="button" onClick={() => onPick(`${pad(h)}:${pad(mi)}`)} className="mt-4 w-full h-12 rounded-2xl bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] text-white font-semibold text-[16px] active:scale-[0.99] transition-transform">
+      <button type="button" onClick={() => onPick(`${pad(h)}:${pad(mi)}`)} className="mt-4 w-full h-12 rounded-2xl bg-gradient-to-br from-[#5B52FF] to-[#3F33D6] text-white font-semibold text-[16px] active:scale-[0.99] transition-transform">
         Готово
       </button>
     </div>

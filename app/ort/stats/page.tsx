@@ -1,4 +1,5 @@
 "use client";
+import { SubjectIcon } from "@/components/Icon3D";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Card, Empty, SectionTitle } from "@/components/ui";
@@ -50,7 +51,7 @@ export default function StatsPage() {
               if (!tops.length) return null;
               return (
                 <Card key={s.id} className="p-4 mb-2">
-                  <div className="font-semibold text-[15px] mb-2">{s.icon} {tr(lang, s)}</div>
+                  <div className="font-semibold text-[15px] mb-2 flex items-center gap-2"><SubjectIcon icon={s.icon} size={24} />{tr(lang, s)}</div>
                   <div className="grid gap-2.5">
                     {tops.sort((a, b) => mastery!.get(a.id)!.mastery - mastery!.get(b.id)!.mastery).map((x) => (
                       <Link key={x.id} href={`/ort/topic?id=${x.id}`}>

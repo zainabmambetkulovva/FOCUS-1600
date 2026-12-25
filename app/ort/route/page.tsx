@@ -1,4 +1,5 @@
 "use client";
+import { SubjectIcon } from "@/components/Icon3D";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BookOpen, ChevronRight, ClipboardCheck, RotateCcw, Sparkles } from "lucide-react";
@@ -48,8 +49,8 @@ export default function RoutePage() {
                 <div className="h-9 w-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0"><Icon size={18} /></div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Pill color="#8B5CF6">{KIND_LABEL[s.kind][lang === "ky" ? 1 : 0]}</Pill>
-                    {sub && <span className="text-[12px] text-muted">{sub.icon} {tr(lang, sub)}</span>}
+                    <Pill color="#5B52FF">{KIND_LABEL[s.kind][lang === "ky" ? 1 : 0]}</Pill>
+                    {sub && <span className="text-[12px] text-muted inline-flex items-center gap-1.5"><SubjectIcon icon={sub.icon} size={18} />{tr(lang, sub)}</span>}
                   </div>
                   <div className="text-[15px] font-semibold mt-1">{tp ? tr(lang, tp) : t(lang, "diagnostic")}</div>
                   <div className="text-[12px] text-muted mt-0.5">{s.reason[lang]}</div>

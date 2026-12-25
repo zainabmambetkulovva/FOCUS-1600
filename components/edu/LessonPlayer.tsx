@@ -3,6 +3,8 @@
  * Урок из 14 разделов: цель, повторение, объяснение (RU + кыргызча), правила, примеры, слова, диалог, чтение,
  * практика, конспект, мини-тест, итоги, домашнее задание, мои ошибки. Время урока учитывается, пока вкладка активна.
  */
+import { Lori } from "@/components/Lori";
+import { SubjectIcon } from "@/components/Icon3D";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -97,14 +99,17 @@ export function LessonPlayer({ lessonRef }: { lessonRef: LessonRef }) {
         </Link>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] text-muted truncate">
-            {subject.icon} {lessonRef.level} · {lessonRef.moduleTitle} · нед. {l.week}
+            <SubjectIcon icon={subject.icon} size={18} className="mr-1 align-middle" /> {lessonRef.level} · {lessonRef.moduleTitle} · нед. {l.week}
           </div>
           <div className="text-[16px] font-bold truncate">{l.title}</div>
         </div>
         {passed && (
-          <Pill color="#34D399">
-            <Check size={12} /> {progress?.bestScore ?? ""}%
-          </Pill>
+          <div className="flex items-center gap-2 shrink-0">
+            <Lori mood="cheer" size={40} bodyOnly />
+            <Pill color="#34D399">
+              <Check size={12} /> {progress?.bestScore ?? ""}%
+            </Pill>
+          </div>
         )}
       </header>
 

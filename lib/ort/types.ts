@@ -35,7 +35,7 @@ export const subjectSchema = z.object({
   descriptionRu: text(2000).default(""),
   descriptionKy: text(2000).default(""),
   icon: text(8).default(""),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#8B5CF6"),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#5B52FF"),
   /** Языки, на которых доступны задания. */
   langs: z.array(z.enum(ORT_LANGS)).min(1),
   sortOrder: z.number().int().min(0).max(10_000).default(0),

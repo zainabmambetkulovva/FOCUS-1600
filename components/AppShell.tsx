@@ -2,8 +2,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { BottomNav } from "./BottomNav";
-import { ToastProvider, useToast } from "./ui";
+import { BottomNav, SideNav } from "./BottomNav";
+import { Lori } from "./Lori";
+import { ToastProvider, useToast, cn } from "./ui";
 import { bootstrap } from "@/lib/client/bootstrap";
 import { useSettings } from "@/lib/client/hooks";
 import { registerServiceWorker, onSwUpdate, applySwUpdate } from "@/lib/client/sw";
@@ -90,8 +91,9 @@ function Ready({ children, pathname }: { children: ReactNode; pathname: string |
     <>
       <ThemeSync />
       <StatusBarShade />
-      <motion.main key={pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} className={hideNav ? "" : "pb-nav"}>
-        <div className={pathname?.startsWith("/lab") ? "mx-auto max-w-5xl" : "mx-auto max-w-lg"}>{children}</div>
+      {!hideNav && <SideNav />}
+      <motion.main key={pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} className={cn(hideNav ? "" : "pb-nav lg:pb-10 lg:pl-[250px]")}>
+        <div className={cn("mx-auto", pathname?.startsWith("/lab") ? "max-w-5xl" : "max-w-lg lg:max-w-4xl")}>{children}</div>
       </motion.main>
       {!hideNav && <BottomNav />}
     </>
@@ -106,21 +108,22 @@ function StatusBarShade() {
 function Splash() {
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center gap-4">
-      <div className="h-16 w-16 rounded-[20px] bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] flex items-center justify-center text-white font-black text-[22px] glow">F</div>
-      <div className="text-[13px] tracking-[0.3em] text-muted font-semibold">FOCUS 1600</div>
+      <Lori mood="wave" size={96} />
+      <div className="text-[15px] tracking-[0.3em] text-accent font-extrabold">BILORA</div>
     </div>
   );
 }
 
 function ThemeSync() {
   const settings = useSettings();
-  const theme = settings?.theme;
+  const chosen = typeof localStorage !== "undefined" && localStorage.getItem("focus1600.theme.chosen") === "1";
+  const theme = settings ? (chosen ? settings.theme : "light") : undefined;
   useEffect(() => {
     if (!theme) return;
     const apply = () => {
       const t = theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : theme;
       document.documentElement.dataset.theme = t;
-      document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", t === "light" ? "#F4F4F8" : "#08090D");
+      document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute("content", t === "light" ? "#EEF0FF" : "#0E0B2E");
     };
     apply();
     try {

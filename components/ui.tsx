@@ -1,4 +1,5 @@
 "use client";
+import { Lori, type LoriMood } from "./Lori";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
@@ -11,7 +12,7 @@ export function Card({ children, className, onClick }: { children: ReactNode; cl
   return (
     <div
       onClick={onClick}
-      className={cn("card rounded-[22px] bg-card hairline", onClick && "cursor-pointer active:scale-[0.99] transition-transform", className)}
+      className={cn("card rounded-[26px] bg-card hairline", onClick && "cursor-pointer active:scale-[0.99] transition-transform", className)}
     >
       {children}
     </div>
@@ -40,13 +41,13 @@ export function Button({
   ariaLabel?: string;
 }) {
   const v: Record<BtnVariant, string> = {
-    primary: "bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] text-white shadow-[0_10px_30px_-10px_rgba(139,92,246,0.7)]",
+    primary: "bg-gradient-to-br from-[#5B52FF] to-[#3F33D6] text-white shadow-[0_10px_30px_-10px_rgba(91, 82, 255,0.7)]",
     secondary: "bg-card-2 text-fg hairline",
     ghost: "bg-transparent text-muted",
     danger: "bg-danger/15 text-danger",
     success: "bg-success/15 text-success",
   };
-  const s = { sm: "h-9 px-3 text-[13px] rounded-xl", md: "h-11 px-4 text-[15px] rounded-2xl", lg: "h-14 px-6 text-[17px] rounded-[18px]" };
+  const s = { sm: "h-9 px-3 text-[13px] rounded-xl", md: "h-11 px-4 text-[15px] rounded-2xl", lg: "h-14 px-6 text-[17px] rounded-[26px]" };
   return (
     <motion.button
       type={type}
@@ -73,7 +74,7 @@ export function ProgressRing({
   color = "url(#ringGrad)",
   track = "var(--ring-track)",
   children,
-  gradient = ["#A78BFA", "#6366F1"],
+  gradient = ["#A78BFA", "#3F33D6"],
 }: {
   value: number; // 0..1
   size?: number;
@@ -156,7 +157,7 @@ export function Sheet({
             aria-modal="true"
             aria-label={title}
             className={cn(
-              "relative w-full max-w-lg bg-elev rounded-t-[28px] hairline flex flex-col",
+              "relative w-full max-w-lg bg-elev rounded-t-[32px] hairline flex flex-col",
               full ? "h-[92dvh]" : "max-h-[88dvh]",
             )}
             initial={{ y: "100%" }}
@@ -265,7 +266,7 @@ export function Row({
   const Comp = onClick ? "button" : "div";
   return (
     <Comp onClick={onClick} className={cn("w-full flex items-center gap-3 px-4 py-3.5 text-left", onClick && "active:bg-card-2 transition-colors")}>
-      {icon && <div className="h-8 w-8 rounded-[10px] bg-accent-soft text-accent flex items-center justify-center shrink-0">{icon}</div>}
+      {icon && <div className="h-8 w-8 rounded-[14px] bg-accent-soft text-accent flex items-center justify-center shrink-0">{icon}</div>}
       <div className="flex-1 min-w-0">
         <div className={cn("text-[15px] font-medium truncate", danger && "text-danger")}>{title}</div>
         {subtitle && <div className="text-[13px] text-muted mt-0.5">{subtitle}</div>}
@@ -276,17 +277,20 @@ export function Row({
 }
 
 export function Group({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("rounded-[20px] bg-card hairline divide-y divide-[var(--line)] overflow-hidden", className)}>{children}</div>;
+  return <div className={cn("rounded-[26px] bg-card hairline divide-y divide-[var(--line)] overflow-hidden", className)}>{children}</div>;
 }
 
-export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: ReactNode; right?: ReactNode }) {
+export function PageHeader({ title, subtitle, right, mood = "happy" }: { title: string; subtitle?: ReactNode; right?: ReactNode; mood?: LoriMood | null }) {
   return (
-    <header className="safe-top px-5 pb-2 flex items-end justify-between gap-3">
-      <div className="min-w-0 pt-3">
-        {subtitle && <div className="text-[13px] font-medium text-muted uppercase tracking-[0.08em]">{subtitle}</div>}
-        <h1 className="text-[32px] leading-tight font-bold tracking-tight">{title}</h1>
+    <header className="hero safe-top px-5 pb-6 rounded-b-[36px] flex items-center justify-between gap-3 shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
+      <div className="min-w-0 pt-4">
+        {subtitle && <div className="text-[13px] font-semibold text-white/80 uppercase tracking-[0.08em]">{subtitle}</div>}
+        <h1 className="text-[30px] leading-tight font-extrabold tracking-tight">{title}</h1>
       </div>
-      {right}
+      <div className="flex items-center gap-2 shrink-0 pt-3">
+        {right}
+        {mood && <Lori mood={mood} size={56} bodyOnly />}
+      </div>
     </header>
   );
 }
@@ -301,10 +305,10 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export function Empty({ icon, title, text }: { icon?: ReactNode; title: string; text?: string }) {
+export function Empty({ icon, title, text, mood = "happy" }: { icon?: ReactNode; title: string; text?: string; mood?: LoriMood }) {
   return (
     <div className="flex flex-col items-center text-center py-10 px-6">
-      {icon && <div className="h-14 w-14 rounded-2xl bg-accent-soft text-accent flex items-center justify-center mb-3">{icon}</div>}
+      {icon ? <div className="h-14 w-14 rounded-[20px] bg-accent-soft text-accent flex items-center justify-center mb-3">{icon}</div> : <div className="mb-2"><Lori mood={mood} size={76} bodyOnly /></div>}
       <div className="font-semibold">{title}</div>
       {text && <div className="text-[14px] text-muted mt-1 max-w-[280px]">{text}</div>}
     </div>

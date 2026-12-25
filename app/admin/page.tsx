@@ -4,6 +4,7 @@
  * Токен сессии (12 часов) хранится только в этой вкладке (sessionStorage).
  * Интерфейс рассчитан на ноутбук: боковое меню и таблицы; на телефоне — вкладки сверху.
  */
+import { Lori } from "@/components/Lori";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { BookOpen, ChevronLeft, LayoutDashboard, LogOut, ShieldCheck, Users } from "lucide-react";
@@ -63,7 +64,7 @@ export default function AdminPage() {
   return (
     <div className="min-h-dvh lg:flex">
       {/* Боковое меню (ноутбук) */}
-      <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[var(--line)] h-dvh sticky top-0 p-4">
+      <aside className="hidden lg:flex flex-col w-64 shrink-0 hero h-dvh sticky top-0 p-4 rounded-r-[36px]">
         <Brand />
         <nav className="mt-6 grid gap-1">
           {NAV.map((n) => (
@@ -72,8 +73,8 @@ export default function AdminPage() {
               type="button"
               onClick={() => setTab(n.id)}
               className={cn(
-                "h-11 px-3 rounded-xl flex items-center gap-3 text-[15px] font-semibold transition-colors text-left",
-                tab === n.id ? "bg-accent-soft text-accent" : "text-muted hover:bg-card hover:text-fg",
+                "h-12 px-3.5 rounded-[18px] flex items-center gap-3 text-[15px] font-semibold transition-colors text-left",
+                tab === n.id ? "bg-white text-[#4F46FF]" : "text-white/85 hover:bg-white/10",
               )}
             >
               {n.icon}
@@ -82,10 +83,10 @@ export default function AdminPage() {
           ))}
         </nav>
         <div className="mt-auto grid gap-1">
-          <Link href="/" className="h-10 px-3 rounded-xl flex items-center gap-3 text-[14px] text-muted hover:bg-card">
+          <Link href="/" className="h-11 px-3.5 rounded-[18px] flex items-center gap-3 text-[14px] text-white/85 hover:bg-white/10">
             <ChevronLeft size={18} /> В приложение
           </Link>
-          <button type="button" onClick={logout} className="h-10 px-3 rounded-xl flex items-center gap-3 text-[14px] text-danger hover:bg-danger/10 text-left">
+          <button type="button" onClick={logout} className="h-11 px-3.5 rounded-[18px] flex items-center gap-3 text-[14px] text-white hover:bg-white/10 text-left">
             <LogOut size={18} /> Выйти из админ-панели
           </button>
         </div>
@@ -135,11 +136,10 @@ export default function AdminPage() {
 function Brand({ compact }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] flex items-center justify-center text-white font-black text-[15px] shrink-0">F</div>
+      <Lori mood="happy" size={40} bodyOnly float={false} />
       <div className="min-w-0">
-        <div className="text-[14px] font-bold leading-tight">FOCUS 1600</div>
-        {!compact && <div className="text-[12px] text-muted leading-tight">Админ-панель</div>}
-        {compact && <div className="text-[11px] text-muted leading-tight">Админ-панель</div>}
+        <div className={cn("text-[16px] font-extrabold leading-tight tracking-wide", compact ? "text-fg" : "text-white")}>BILORA</div>
+        <div className={cn("text-[11px] leading-tight", compact ? "text-muted" : "text-white/80")}>Админ-панель</div>
       </div>
     </div>
   );
@@ -168,7 +168,7 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   return (
     <div className="min-h-dvh flex items-center justify-center p-4 safe-top">
       <form
-        className="w-full max-w-sm rounded-[24px] bg-card hairline p-6 grid gap-1"
+        className="w-full max-w-sm rounded-[28px] bg-card hairline p-6 grid gap-1"
         onSubmit={(e) => {
           e.preventDefault();
           void login();

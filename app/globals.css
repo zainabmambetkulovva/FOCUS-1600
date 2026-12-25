@@ -2,46 +2,52 @@
 
 /* Цвета задаются переменными: тёмная тема по умолчанию, светлая — data-theme="light". */
 :root {
-  --bg: #08090d;
-  --bg-elev: #0d0f15;
-  --card: #12141c;
-  --card-2: #181b25;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.12);
+  /* BILORA: тёмная тема — глубокий индиго */
+  --bg: #0e0b2e;
+  --bg-elev: #14104a;
+  --card: #1a1650;
+  --card-2: #231e62;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
   --text: #ffffff;
-  --muted: #9497a5;
-  --faint: #5d6070;
-  --accent: #8b5cf6;
-  --accent-2: #6366f1;
-  --accent-soft: rgba(139, 92, 246, 0.16);
-  --success: #34d399;
-  --warning: #fbbf24;
-  --danger: #f87171;
-  --ring-track: rgba(255, 255, 255, 0.08);
-  --shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.6);
-  --glass: rgba(18, 20, 28, 0.72);
+  --muted: #aeacde;
+  --faint: #7c79b4;
+  --accent: #8a86ff;
+  --accent-2: #6d6dff;
+  --accent-soft: rgba(138, 134, 255, 0.18);
+  --success: #3fe0a2;
+  --warning: #ffcf5a;
+  --danger: #ff7a97;
+  --ring-track: rgba(255, 255, 255, 0.1);
+  --shadow: 0 12px 40px -14px rgba(5, 0, 60, 0.7);
+  --glass: rgba(26, 22, 80, 0.86);
+  --hero-1: #5a52f5;
+  --hero-2: #3a2fd0;
   color-scheme: dark;
 }
 
+/* BILORA: светлая тема (по умолчанию) — белые карточки на лавандовом фоне, индиго-акцент */
 :root[data-theme="light"] {
-  --bg: #f4f4f8;
-  --bg-elev: #ececf2;
+  --bg: #eef0ff;
+  --bg-elev: #e3e6ff;
   --card: #ffffff;
-  --card-2: #f6f6fa;
-  --line: rgba(10, 12, 20, 0.07);
-  --line-strong: rgba(10, 12, 20, 0.12);
-  --text: #0b0c12;
-  --muted: #6b6e7d;
-  --faint: #a2a5b3;
-  --accent: #7c3aed;
-  --accent-2: #4f46e5;
-  --accent-soft: rgba(124, 58, 237, 0.1);
-  --success: #059669;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --ring-track: rgba(10, 12, 20, 0.07);
-  --shadow: 0 10px 30px -14px rgba(20, 20, 40, 0.25);
-  --glass: rgba(255, 255, 255, 0.78);
+  --card-2: #f3f4ff;
+  --line: rgba(60, 50, 200, 0.12);
+  --line-strong: rgba(60, 50, 200, 0.22);
+  --text: #14123a;
+  --muted: #62628a;
+  --faint: #9a9bbd;
+  --accent: #4f46ff;
+  --accent-2: #6d6dff;
+  --accent-soft: rgba(79, 70, 255, 0.1);
+  --success: #0fa874;
+  --warning: #d98300;
+  --danger: #e5365f;
+  --ring-track: rgba(60, 50, 200, 0.1);
+  --shadow: 0 10px 30px -12px rgba(60, 50, 200, 0.28);
+  --glass: rgba(255, 255, 255, 0.92);
+  --hero-1: #6d6dff;
+  --hero-2: #3f33d6;
   color-scheme: light;
 }
 
@@ -61,6 +67,12 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  /* Скругления: никаких острых углов */
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 30px;
+  --radius-3xl: 36px;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -138,8 +150,8 @@ textarea {
   width: 100%;
   background: var(--card-2);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 20px;
+  padding: 13px 16px;
   color: var(--text);
   outline: none;
   transition: border-color 0.15s;
@@ -152,18 +164,27 @@ textarea {
 }
 
 .glow {
-  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.25), 0 20px 60px -20px rgba(139, 92, 246, 0.55);
+  box-shadow: 0 0 0 1px rgba(79, 70, 255, 0.25), 0 20px 60px -20px rgba(79, 70, 255, 0.55);
+}
+
+/* Фирменная шапка: индиго-градиент, под ней белый «лист» */
+.hero {
+  background: linear-gradient(170deg, var(--hero-1), var(--hero-2));
+  color: #fff;
+}
+.card {
+  box-shadow: var(--shadow);
 }
 
 .text-gradient {
-  background: linear-gradient(135deg, #c4b5fd 0%, #8b5cf6 45%, #6366f1 100%);
+  background: linear-gradient(135deg, #a5a2ff 0%, #6d6dff 45%, #4f46ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 :root[data-theme="light"] .text-gradient {
-  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #4f46e5 100%);
+  background: linear-gradient(135deg, #6d6dff 0%, #4f46ff 50%, #3f33d6 100%);
   -webkit-background-clip: text;
   background-clip: text;
 }

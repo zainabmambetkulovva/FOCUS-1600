@@ -77,7 +77,7 @@ function TopicPage() {
                   <div className="text-[15px] font-semibold">{tr(lang, l)}</div>
                   <div className="text-[12px] text-muted">{l.minutes} {t(lang, "min")} · {l.langs.join(", ")}</div>
                 </div>
-                {l.starter && <Pill color="#8B5CF6">{t(lang, "starter")}</Pill>}
+                {l.starter && <Pill color="#5B52FF">{t(lang, "starter")}</Pill>}
               </Card>
             </Link>
           ))}

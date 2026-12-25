@@ -77,7 +77,7 @@ function StudentList({ token, onSelect }: { token: string; onSelect: (id: string
       ) : (
         <>
           {/* Таблица (ноутбук) */}
-          <div className="hidden md:block rounded-[20px] bg-card hairline overflow-hidden">
+          <div className="hidden md:block rounded-[26px] bg-card hairline overflow-hidden">
             <table className="w-full text-[14px]">
               <thead className="text-[12px] text-muted uppercase tracking-[0.04em] border-b border-[var(--line)]">
                 <tr>
@@ -132,7 +132,7 @@ function StudentList({ token, onSelect }: { token: string; onSelect: (id: string
           <ul className="md:hidden grid gap-2">
             {shown.map((x) => (
               <li key={x.id}>
-                <button type="button" onClick={() => onSelect(x.id)} className="w-full rounded-[18px] bg-card hairline p-3 flex items-center gap-3 text-left">
+                <button type="button" onClick={() => onSelect(x.id)} className="w-full rounded-[26px] bg-card hairline p-3 flex items-center gap-3 text-left">
                   <Avatar name={x.name || x.email} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold truncate">{x.name || "Без имени"}</div>
