@@ -10,7 +10,8 @@ export type LoriMood = "happy" | "wave" | "cheer" | "proud" | "think" | "sad" | 
 
 export function Lori({ mood = "happy", size = 120, className, float = true, bodyOnly = false }: { mood?: LoriMood; size?: number; className?: string; float?: boolean; bodyOnly?: boolean }) {
   const uid = useId().replace(/:/g, "");
-  const g = `lb${uid}`;
+  const face = `lf${uid}`;
+  const bod = `lo${uid}`;
   const eyesClosed = mood === "sleep";
   const happyEyes = mood === "cheer" || mood === "proud";
   const love = mood === "love";
@@ -18,107 +19,130 @@ export function Lori({ mood = "happy", size = 120, className, float = true, body
   const wink = mood === "wink";
   const sad = mood === "sad";
   const talk = mood === "talk";
+  const think = mood === "think";
+  const NAVY = "#0c1a4f";
+  const OUT = "#1760e8";
 
-  // руки: левая (зритель слева) и правая
+  // руки (толстые линии со скруглёнными концами): левая — со стороны зрителя слева
   const armL =
-    mood === "wave" ? "M52 150c-22-4-30-24-26-44" : mood === "cheer" ? "M50 140c-22-8-30-34-22-58" : mood === "think" ? "M54 160c4 14 20 18 34 8" : "M52 150c-14 10-18 30-14 50";
-  const armR = mood === "cheer" ? "M148 140c22-8 30-34 22-58" : mood === "proud" ? "M148 150c12 8 16 20 14 34" : "M148 150c10 14 14 32 12 52";
+    mood === "wave" || mood === "wink" ? "M440 960 C330 985 230 935 215 805"
+    : mood === "cheer" || mood === "love" ? "M440 950 C300 960 120 880 70 760"
+    : think ? "M440 980 C350 1005 325 945 350 890"
+    : "M440 960 C385 1050 335 1150 325 1215";
+  const armR =
+    mood === "cheer" ? "M640 950 C800 960 930 880 975 760"
+    : mood === "proud" ? "M640 950 C770 1000 750 1095 650 1115"
+    : "M640 940 C720 1040 742 1150 722 1215";
 
-  // рот
   const mouth = sad ? (
-    <path d="M78 148q22-16 44 0" stroke="#10124f" strokeWidth="5" strokeLinecap="round" fill="none" />
+    <path d="M400 705 Q545 610 690 690" stroke={NAVY} strokeWidth="18" strokeLinecap="round" fill="none" />
   ) : talk ? (
-    <ellipse cx="100" cy="144" rx="12" ry="9" fill="#10124f">
-      <animate attributeName="ry" values="4;11;5;10;4" dur="0.7s" repeatCount="indefinite" />
+    <ellipse cx="545" cy="655" rx="55" ry="30" fill={NAVY}>
+      <animate attributeName="ry" values="14;46;18;40;14" dur="0.7s" repeatCount="indefinite" />
     </ellipse>
   ) : wow ? (
-    <ellipse cx="100" cy="146" rx="9" ry="12" fill="#10124f" />
+    <ellipse cx="545" cy="690" rx="42" ry="58" fill={NAVY} />
   ) : mood === "cheer" || love ? (
-    <path d="M74 134q26 34 52 0z" fill="#10124f" />
-  ) : mood === "listen" ? (
-    <path d="M86 142q14 8 28 0" stroke="#10124f" strokeWidth="5" strokeLinecap="round" fill="none" />
+    <path d="M360 575 Q520 770 705 595 Q540 640 360 575z" fill={NAVY} />
+  ) : mood === "listen" || eyesClosed ? (
+    <path d="M450 640 Q545 690 640 640" stroke={NAVY} strokeWidth="18" strokeLinecap="round" fill="none" />
   ) : (
-    <path d="M72 136q28 22 56 0" stroke="#10124f" strokeWidth="5" strokeLinecap="round" fill="none" />
+    <path d="M368 580 Q480 735 702 610" stroke={NAVY} strokeWidth="18" strokeLinecap="round" fill="none" />
   );
 
   const brows = sad ? (
-    <path d="M62 86q12 8 24 4M114 90q12 4 24-4" stroke="#1456c8" strokeWidth="5" strokeLinecap="round" fill="none" />
-  ) : mood === "think" ? (
-    <path d="M62 82q12-8 24-2M112 74q12-8 24 0" stroke="#1456c8" strokeWidth="5" strokeLinecap="round" fill="none" />
+    <path d="M405 395 Q450 380 497 372M598 372 Q645 380 690 410" stroke="#1e4aa8" strokeWidth="22" strokeLinecap="round" fill="none" />
+  ) : think ? (
+    <path d="M410 372 Q450 345 495 360M600 350 Q645 322 690 345" stroke="#1e4aa8" strokeWidth="22" strokeLinecap="round" fill="none" />
   ) : (
-    <path d="M66 82q12-8 24-2M108 80q12-6 24 2" stroke="#1456c8" strokeWidth="5" strokeLinecap="round" fill="none" />
+    <path d="M410 368 Q450 342 495 356M595 378 Q640 352 688 398" stroke="#1e4aa8" strokeWidth="22" strokeLinecap="round" fill="none" />
+  );
+
+  const eyeL = (r = 1) => <ellipse cx="437" cy="490" rx={88 * r} ry={95 * r} fill="#fff" />;
+  const eyeR = (r = 1) => <ellipse cx="627" cy="515" rx={88 * r} ry={95 * r} fill="#fff" />;
+  const pupils = (dx = 0, dy = 0) => (
+    <>
+      <circle cx={452 + dx} cy={497 + dy} r="66" fill={NAVY} />
+      <circle cx={620 + dx} cy={520 + dy} r="68" fill={NAVY} />
+      <ellipse cx={428 + dx} cy={462 + dy} rx="13" ry="11" fill="#fff" />
+      <ellipse cx={591 + dx} cy={485 + dy} rx="12" ry="10" fill="#fff" />
+    </>
   );
 
   const eyes = eyesClosed ? (
-    <>
-      <path d="M64 108q14 10 28 0M108 108q14 10 28 0" stroke="#10124f" strokeWidth="5" strokeLinecap="round" fill="none" />
-    </>
+    <path d="M360 500 Q437 570 515 500M550 525 Q627 595 705 525" stroke={NAVY} strokeWidth="20" strokeLinecap="round" fill="none" />
+  ) : happyEyes ? (
+    <path d="M355 540 Q437 420 520 540M545 560 Q627 440 710 560" stroke={NAVY} strokeWidth="24" strokeLinecap="round" fill="none" />
   ) : love ? (
     <>
-      <path d="M78 118c-18-12-18-26-6-28 5 0 6 3 6 3s1-3 6-3c12 2 12 16-6 28z" fill="#ff4f7b" />
-      <path d="M122 118c-18-12-18-26-6-28 5 0 6 3 6 3s1-3 6-3c12 2 12 16-6 28z" fill="#ff4f7b" />
+      <path d="M437 570 C340 500 350 410 405 410 C430 410 437 435 437 435 C437 435 446 410 470 410 C525 410 535 500 437 570z" fill="#ff4f7b" />
+      <path d="M627 590 C530 520 540 430 595 430 C620 430 627 455 627 455 C627 455 636 430 660 430 C715 430 725 520 627 590z" fill="#ff4f7b" />
     </>
   ) : wink ? (
     <>
-      <ellipse cx="78" cy="106" rx="15" ry="16" fill="#fff" />
-      <circle cx="80" cy="108" r="10" fill="#10124f" />
-      <circle cx="83" cy="104" r="3" fill="#fff" />
-      <path d="M108 108q14 10 28 0" stroke="#10124f" strokeWidth="5" strokeLinecap="round" fill="none" />
-    </>
-  ) : happyEyes ? (
-    <>
-      <path d="M64 112q14-20 28 0M108 112q14-20 28 0" stroke="#10124f" strokeWidth="6" strokeLinecap="round" fill="none" />
+      {eyeL()}
+      <circle cx="452" cy="497" r="66" fill={NAVY} />
+      <ellipse cx="428" cy="462" rx="13" ry="11" fill="#fff" />
+      <path d="M545 540 Q627 600 710 540" stroke={NAVY} strokeWidth="22" strokeLinecap="round" fill="none" />
     </>
   ) : (
     <>
-      <ellipse cx="78" cy="106" rx={wow ? 18 : 15} ry={wow ? 19 : 16} fill="#fff" />
-      <ellipse cx="120" cy="106" rx={wow ? 18 : 15} ry={wow ? 19 : 16} fill="#fff" />
-      <circle cx={mood === "think" ? 84 : 80} cy={mood === "think" ? 100 : 108} r="10" fill="#10124f" />
-      <circle cx={mood === "think" ? 126 : 118} cy={mood === "think" ? 100 : 108} r="10" fill="#10124f" />
-      <circle cx={mood === "think" ? 87 : 83} cy={mood === "think" ? 96 : 104} r="3" fill="#fff" />
-      <circle cx={mood === "think" ? 129 : 121} cy={mood === "think" ? 96 : 104} r="3" fill="#fff" />
+      {eyeL(wow ? 1.12 : 1)}
+      {eyeR(wow ? 1.12 : 1)}
+      {think ? pupils(18, -22) : listen_(mood) ? pupils(0, 4) : pupils()}
     </>
   );
 
-  const body = (
-    <svg width={size} height={bodyOnly ? size : size * 1.5} viewBox={bodyOnly ? "30 28 140 150" : "0 0 200 300"} role="img" aria-label={`Лори: ${MOOD_LABEL[mood]}`} className={className}>
+  const svg = (
+    <svg width={size} height={bodyOnly ? (size * 900) / 860 : size * 1.5} viewBox={bodyOnly ? "120 10 860 900" : "0 0 1024 1536"} role="img" aria-label={`Лори: ${MOOD_LABEL[mood]}`} className={className} style={{ overflow: "visible" }}>
       <defs>
-        <radialGradient id={g} cx=".45" cy=".35" r=".8">
-          <stop offset="0" stopColor="#9af0ff" />
-          <stop offset=".55" stopColor="#2cc4ff" />
-          <stop offset="1" stopColor="#1578ff" />
+        <radialGradient id={face} gradientUnits="userSpaceOnUse" cx="560" cy="660" r="560">
+          <stop offset="0" stopColor="#88f2ff" />
+          <stop offset=".5" stopColor="#37cbff" />
+          <stop offset="1" stopColor="#1a86ff" />
         </radialGradient>
+        <linearGradient id={bod} gradientUnits="userSpaceOnUse" x1="0" y1="880" x2="0" y2="1480">
+          <stop offset="0" stopColor="#38cdff" />
+          <stop offset="1" stopColor="#1678ff" />
+        </linearGradient>
       </defs>
+      {!bodyOnly && <ellipse cx="560" cy="1470" rx="300" ry="26" fill="#1d1a7a" opacity=".16" />}
       {!bodyOnly && (
-        <>
-          <ellipse cx="100" cy="288" rx="52" ry="8" fill="#1d1a7a" opacity=".18" />
-          <rect x="76" y="196" width="18" height="86" rx="9" fill={`url(#${g})`} />
-          <rect x="106" y="196" width="18" height="86" rx="9" fill={`url(#${g})`} />
-          <ellipse cx="82" cy="284" rx="17" ry="8" fill="#1c9bff" />
-          <ellipse cx="118" cy="284" rx="17" ry="8" fill="#1c9bff" />
-          <path d={armR} stroke={`url(#${g})`} strokeWidth="15" strokeLinecap="round" fill="none" />
-          <path d={armL} stroke={`url(#${g})`} strokeWidth="15" strokeLinecap="round" fill="none" />
-        </>
+        <g stroke={OUT} strokeWidth="5" strokeLinejoin="round">
+          {/* руки */}
+          <path d={armR} stroke={OUT} strokeWidth="92" strokeLinecap="round" fill="none" />
+          <path d={armR} stroke={`url(#${bod})`} strokeWidth="82" strokeLinecap="round" fill="none" />
+          <path d={armL} stroke={OUT} strokeWidth="92" strokeLinecap="round" fill="none" />
+          <path d={armL} stroke={`url(#${bod})`} strokeWidth="82" strokeLinecap="round" fill="none" />
+          {/* туловище и ноги */}
+          <path d="M440 880 L440 1170 C440 1230 420 1330 418 1405 C340 1420 340 1480 420 1486 L520 1486 C545 1460 535 1420 533 1405 L535 1165 C535 1150 545 1150 548 1165 C548 1290 570 1350 575 1405 C560 1450 570 1480 600 1486 L690 1486 C790 1480 790 1420 700 1400 C690 1300 650 1190 640 1050 L640 880 Z" fill={`url(#${bod})`} />
+        </g>
       )}
-      <path d="M100 40c46 0 78 30 78 76 0 34-22 62-50 82h-56c-28-20-50-48-50-82 0-46 32-76 78-76z" fill={`url(#${g})`} />
-      <path d="M62 44c-14-10-12-30 6-32 14-2 26 8 40 14-16 2-32 8-46 18z" fill={`url(#${g})`} />
-      <ellipse cx="78" cy="68" rx="18" ry="9" fill="#fff" opacity=".35" transform="rotate(-30 78 68)" />
+      {/* голова-капля с хохолком */}
+      <g stroke={OUT} strokeWidth="5" strokeLinejoin="round">
+        <path d="M262 150 C262 70 340 28 420 52 C470 68 500 130 580 152 L560 240 L330 235 C285 232 262 195 262 150Z" fill={`url(#${face})`} />
+        <path d="M160 540 C160 340 330 188 565 188 C800 188 940 345 940 545 C940 700 840 790 715 850 C665 875 650 895 645 930 L440 930 C440 890 420 870 360 835 C230 765 160 660 160 540Z" fill={`url(#${face})`} />
+      </g>
+      <path d="M230 435 C245 380 275 340 320 310" stroke="#fff" strokeWidth="16" strokeLinecap="round" opacity=".55" fill="none" />
       {eyes}
       {brows}
       {mouth}
-      {sad && <path d="M150 100q6 12 0 18q-6-6 0-18z" fill="#bfeaff" opacity=".9" />}
-      {mood === "think" && <text x="150" y="40" fontSize="38" fontWeight="800" fill="#fff" opacity=".9">?</text>}
-      {mood === "sleep" && <text x="146" y="44" fontSize="30" fontWeight="800" fill="#fff" opacity=".85">z</text>}
+      {sad && <path d="M860 600 q38 60 0 90 q-40 -30 0 -90z" fill="#c4f0ff" stroke={OUT} strokeWidth="4" />}
+      {think && <text x="800" y="200" fontSize="190" fontWeight="800" fill="#fff" stroke={OUT} strokeWidth="6">?</text>}
+      {eyesClosed && <text x="840" y="190" fontSize="150" fontWeight="800" fill="#fff" stroke={OUT} strokeWidth="6">z</text>}
+      {mood === "wave" || mood === "wink" ? <ellipse cx="300" cy="815" rx="38" ry="46" fill={`url(#${bod})`} stroke={OUT} strokeWidth="5" transform="rotate(-20 300 815)" /> : null}
     </svg>
   );
 
-  if (!float) return body;
+  if (!float) return svg;
   return (
     <motion.div className="inline-block" animate={mood === "cheer" || mood === "wow" ? { y: [0, -14, 0] } : mood === "sleep" ? { y: [0, 2, 0] } : { y: [0, -5, 0] }} transition={{ duration: mood === "cheer" ? 0.7 : 3.2, repeat: Infinity, ease: "easeInOut" }}>
-      {body}
+      {svg}
     </motion.div>
   );
 }
+
+const listen_ = (m: LoriMood) => m === "listen";
 
 const MOOD_LABEL: Record<LoriMood, string> = {
   happy: "улыбается",
