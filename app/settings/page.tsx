@@ -59,7 +59,7 @@ export default function SettingsPage() {
   if (!settings) return null;
   return (
     <div>
-      <PageHeader title="Настройки" subtitle="BILORA" />
+      <PageHeader title="Настройки" subtitle="BILORA" mood="love" />
       <div className="px-4">
         <ProfileSection />
         <DaySection />

@@ -29,7 +29,7 @@ export default function SchedulePage() {
   if (!today) return null;
   return (
     <div>
-      <PageHeader title="Расписание" subtitle="План и режимы" />
+      <PageHeader title="Расписание" subtitle="План и режимы" mood="think" />
       <div className="px-4 mt-2">
         <Segmented
           value={tab}

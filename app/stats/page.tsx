@@ -135,7 +135,7 @@ export default function StatsPage() {
 
   return (
     <div>
-      <PageHeader title="Статистика" subtitle="Реальный прогресс" />
+      <PageHeader title="Статистика" subtitle="Реальный прогресс" mood="wow" />
       <div className="px-4 mt-2">
         <Segmented
           value={range}

@@ -305,10 +305,10 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export function Empty({ icon, title, text }: { icon?: ReactNode; title: string; text?: string }) {
+export function Empty({ icon, title, text, mood = "happy" }: { icon?: ReactNode; title: string; text?: string; mood?: LoriMood }) {
   return (
     <div className="flex flex-col items-center text-center py-10 px-6">
-      {icon && <div className="h-14 w-14 rounded-2xl bg-accent-soft text-accent flex items-center justify-center mb-3">{icon}</div>}
+      {icon ? <div className="h-14 w-14 rounded-[20px] bg-accent-soft text-accent flex items-center justify-center mb-3">{icon}</div> : <div className="mb-2"><Lori mood={mood} size={76} bodyOnly /></div>}
       <div className="font-semibold">{title}</div>
       {text && <div className="text-[14px] text-muted mt-1 max-w-[280px]">{text}</div>}
     </div>

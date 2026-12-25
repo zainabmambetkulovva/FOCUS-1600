@@ -126,6 +126,7 @@ function Review({ due, rate, newSlots, newLeft }: { due: VocabularyWord[]; rate:
   if (!card)
     return (
       <Empty
+        mood="proud"
         title="На сейчас всё повторено"
         text={newLeft > 0 && newSlots === 0 ? "Лимит новых слов на сегодня исчерпан — новые появятся завтра." : "Новые слова добавляются из уроков после зачёта мини-теста."}
       />

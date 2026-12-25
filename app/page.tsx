@@ -130,7 +130,7 @@ export default function TodayPage() {
             <h1 className="text-[30px] leading-tight font-extrabold tracking-tight">{profile?.firstName ? `Привет, ${profile.firstName}!` : "Привет!"}</h1>
             <div className="text-[14px] text-white/85 mt-1">Я Лори. Давай учиться вместе</div>
           </div>
-          <div className="-mb-12 shrink-0"><Lori mood="wave" size={92} /></div>
+          <div className="-mb-12 shrink-0"><Lori mood={prog.total > 0 && prog.done === prog.total ? "cheer" : prog.done > 0 ? "proud" : "wave"} size={92} /></div>
         </div>
       </header>
 
