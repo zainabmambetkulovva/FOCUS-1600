@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, ChevronRight, CornerUpRight, Pause, Play, Plus, SkipForward, Square, Timer, Cloud, CloudOff, RefreshCw } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { Lori } from "@/components/Lori";
+import { SubjectIcon } from "@/components/Icon3D";
 import { Card, ProgressRing, SectionTitle, cn, useToast } from "@/components/ui";
 import { Timeline, categoryColor } from "@/components/Timeline";
 import { TaskSheet } from "@/components/TaskSheet";
@@ -108,32 +110,38 @@ export default function TodayPage() {
   return (
     <div className="px-4">
       {/* Шапка */}
-      <header className="safe-top pt-3">
+      <header className="hero safe-top -mx-4 px-5 pb-7 pt-3 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)] relative">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-[13px] font-medium text-muted truncate" suppressHydrationWarning>
+          <div className="text-[13px] font-semibold text-white/85 truncate" suppressHydrationWarning>
             {WEEKDAYS_RU[parts.weekday]}, {formatDateLong(today)} · {formatClock(now, false)}
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <SyncBadge />
-            <button onClick={() => setModeOpen(true)} className="h-9 pl-1.5 pr-3 rounded-full bg-card hairline flex items-center gap-2 active:scale-95 transition-transform">
-              <span className="h-6 w-6 rounded-full flex items-center justify-center text-[12px] font-black text-white" style={{ background: days.today.template?.color ?? "#8B5CF6" }}>
+            <button onClick={() => setModeOpen(true)} className="h-9 pl-1.5 pr-3 rounded-full bg-white text-[#14123A] flex items-center gap-2 active:scale-95 transition-transform">
+              <span className="h-6 w-6 rounded-full flex items-center justify-center text-[12px] font-black text-white" style={{ background: days.today.template?.color ?? "#5B52FF" }}>
                 {days.today.template?.code.slice(0, 1) ?? "?"}
               </span>
               <span className="text-[13px] font-semibold max-w-[96px] truncate">{plan?.dayType && plan.dayType !== "normal" ? dayTypeLabel(plan.dayType) : "Режим"}</span>
             </button>
           </div>
         </div>
-        <h1 className="mt-1 text-[28px] leading-tight font-bold tracking-tight">{profile?.firstName ? `Привет, ${profile.firstName}!` : "Сегодня"}</h1>
+        <div className="mt-2 flex items-end justify-between gap-2">
+          <div>
+            <h1 className="text-[30px] leading-tight font-extrabold tracking-tight">{profile?.firstName ? `Привет, ${profile.firstName}!` : "Привет!"}</h1>
+            <div className="text-[14px] text-white/85 mt-1">Я Лори. Давай учиться вместе</div>
+          </div>
+          <div className="-mb-12 shrink-0"><Lori mood="wave" size={92} /></div>
+        </div>
       </header>
 
-      <div className="h-4" />
+      <div className="h-5" />
       {/* Текущее занятие */}
       <Card className="p-5 relative overflow-hidden">
-        <div className="absolute -top-20 -right-20 h-48 w-48 rounded-full blur-3xl opacity-30" style={{ background: current ? categoryColor(current.task.category) : "#8B5CF6" }} />
+        <div className="absolute -top-20 -right-20 h-48 w-48 rounded-full blur-3xl opacity-30" style={{ background: current ? categoryColor(current.task.category) : "#5B52FF" }} />
         {current ? (
           <div className="relative">
             <div className="flex items-center gap-4">
-              <ProgressRing value={(now - current.start) / (current.end - current.start)} size={88} stroke={8} gradient={[categoryColor(current.task.category), "#6366F1"]}>
+              <ProgressRing value={(now - current.start) / (current.end - current.start)} size={88} stroke={8} gradient={[categoryColor(current.task.category), "#3F33D6"]}>
                 <div className="text-[17px] font-bold tabular leading-none">{formatDuration(current.end - now)}</div>
                 <div className="text-[10px] text-muted mt-1 uppercase tracking-wider">осталось</div>
               </ProgressRing>
@@ -218,7 +226,7 @@ export default function TodayPage() {
       <Card className="mt-3 p-4 grid grid-cols-3 divide-x divide-[var(--line)]">
         <Metric value={prog.percent / 100} label="План дня" text={`${prog.percent}%`} />
         <Metric value={prog.total ? prog.done / prog.total : 0} label="Задачи" text={`${prog.done}/${prog.total}`} gradient={["#34D399", "#10B981"]} />
-        <Metric value={studyMin / goal} label="Учёба" text={`${studyMin} м`} gradient={["#22D3EE", "#6366F1"]} />
+        <Metric value={studyMin / goal} label="Учёба" text={`${studyMin} м`} gradient={["#22D3EE", "#3F33D6"]} />
       </Card>
 
       {/* Цели: только выбранные учеником направления */}
@@ -229,7 +237,7 @@ export default function TodayPage() {
             <Card className="p-4 h-full">
               <div className="flex items-center justify-between">
                 <div className="text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">ОРТ / ЖРТ</div>
-                <span className="text-[16px]">🇰🇬</span>
+                <SubjectIcon icon="🇰🇬" size={30} />
               </div>
               {ortDiag ? (
                 <>
@@ -271,7 +279,7 @@ export default function TodayPage() {
                 {cppPct}
                 <span className="text-[14px] text-muted">%</span>
               </div>
-              <Bar value={cppPct / 100} color="#6366F1" />
+              <Bar value={cppPct / 100} color="#3F33D6" />
             </Card>
           </Link>
         )}
@@ -332,7 +340,7 @@ function ActionBtn({ icon, label, onClick, primary }: { icon: React.ReactNode; l
       onClick={onClick}
       className={cn(
         "flex flex-col items-center justify-center gap-1 h-[64px] rounded-2xl text-[11px] font-semibold",
-        primary ? "bg-gradient-to-br from-[#8B5CF6] to-[#6366F1] text-white" : "bg-card-2 hairline text-fg",
+        primary ? "bg-gradient-to-br from-[#5B52FF] to-[#3F33D6] text-white" : "bg-card-2 hairline text-fg",
       )}
     >
       {icon}
@@ -386,7 +394,7 @@ function Metric({ value, label, text, gradient }: { value: number; label: string
   );
 }
 
-function Bar({ value, color = "#8B5CF6" }: { value: number; color?: string }) {
+function Bar({ value, color = "#5B52FF" }: { value: number; color?: string }) {
   return (
     <div className="mt-2 h-1.5 rounded-full bg-[var(--ring-track)] overflow-hidden">
       <motion.div className="h-full rounded-full" style={{ background: color }} initial={{ width: 0 }} animate={{ width: `${Math.min(100, value * 100)}%` }} />

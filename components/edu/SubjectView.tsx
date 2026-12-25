@@ -1,5 +1,6 @@
 "use client";
 /** Страница предмета: дорожная карта уровней и модулей, текущий урок, тесты, навыки, ресурсы. */
+import { SubjectIcon } from "@/components/Icon3D";
 import { useState } from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -45,7 +46,7 @@ export function SubjectView({ subject }: { subject: SubjectId }) {
         <div className="min-w-0">
           <div className="text-[12px] text-muted uppercase tracking-[0.08em]">{def.title}</div>
           <h1 className="text-[26px] font-bold leading-tight">
-            {def.icon} {def.titleRu}
+            <span className="inline-flex items-center gap-2"><SubjectIcon icon={def.icon} size={22} />{def.titleRu}</span>
           </h1>
         </div>
       </header>
@@ -165,7 +166,7 @@ export function SubjectView({ subject }: { subject: SubjectId }) {
                                       {p?.bestScore != null ? ` · лучший ${p.bestScore}%` : ""}
                                     </div>
                                   </div>
-                                  {l.tags?.includes("sat") && <Pill color="#8B5CF6">SAT</Pill>}
+                                  {l.tags?.includes("sat") && <Pill color="#5B52FF">SAT</Pill>}
                                   {l.tags?.includes("it") && <Pill color="#22D3EE">IT</Pill>}
                                 </Link>
                               );

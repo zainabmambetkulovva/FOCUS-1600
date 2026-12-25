@@ -74,7 +74,7 @@ export default function SolidsScene() {
 function Solid({ shape, a, b, h, r, ghost }: { shape: Shape; a: number; b: number; h: number; r: number; ghost: boolean }) {
   const { seg } = useQ();
   const k = 0.5; // 1 см = 0,5 условной единицы
-  const mat = <meshStandardMaterial color="#8B5CF6" transparent opacity={0.88} roughness={0.45} />;
+  const mat = <meshStandardMaterial color="#5B52FF" transparent opacity={0.88} roughness={0.45} />;
   const ghostMat = <meshStandardMaterial color="#22D3EE" transparent opacity={0.12} depthWrite={false} />;
   const radial = Math.max(12, Math.round(48 * seg));
   const edge = <Edges color="#E9E3FF" threshold={20} />;

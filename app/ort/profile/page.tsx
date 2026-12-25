@@ -1,4 +1,5 @@
 "use client";
+import { SubjectIcon } from "@/components/Icon3D";
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Button, Card, Field, SectionTitle, Segmented, Toggle, useToast } from "@/components/ui";
@@ -85,7 +86,7 @@ export default function ProfilePage() {
         <SectionTitle>{t(lang, "subjectTests")}</SectionTitle>
         <Card className="p-4 -mt-1 grid gap-3">
           {catalog?.subjects.filter((s) => s.kind === "subject").map((s) => (
-            <div key={s.id} className="flex items-center justify-between gap-3"><span className="text-[15px]">{s.icon} {tr(lang, s)}</span><Toggle checked={form.ortSubjects.includes(s.id)} onChange={() => toggleIn("ortSubjects", s.id)} label={tr(lang, s)} /></div>
+            <div key={s.id} className="flex items-center justify-between gap-3"><span className="text-[15px] inline-flex items-center gap-2"><SubjectIcon icon={s.icon} size={24} />{tr(lang, s)}</span><Toggle checked={form.ortSubjects.includes(s.id)} onChange={() => toggleIn("ortSubjects", s.id)} label={tr(lang, s)} /></div>
           )) ?? <div className="text-muted text-[14px]">{t(lang, "needInternet")}</div>}
         </Card>
 

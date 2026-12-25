@@ -76,7 +76,7 @@ export function CppTopicView({ slug }: { slug: string }) {
       </header>
 
       <div className="px-4 mt-3 flex items-center gap-2">
-        <Pill color={passed ? "#34D399" : p.status === "learning" ? "#8B5CF6" : "#9497A5"}>{passed ? "Подтверждено" : p.status === "learning" ? "Изучаю" : "Не начато"}</Pill>
+        <Pill color={passed ? "#34D399" : p.status === "learning" ? "#5B52FF" : "#9497A5"}>{passed ? "Подтверждено" : p.status === "learning" ? "Изучаю" : "Не начато"}</Pill>
         {p.testScore !== null && <Pill color="#22D3EE">Лучший тест {p.testScore}%</Pill>}
         <Button
           size="sm"

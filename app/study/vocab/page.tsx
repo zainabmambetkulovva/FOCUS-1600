@@ -20,10 +20,10 @@ import { SelectField } from "@/components/pickers";
 
 const LANGS: { value: WordLang | "all"; label: string }[] = [
   { value: "all", label: "Все" },
-  { value: "en", label: "🇬🇧 EN" },
-  { value: "tr", label: "🇹🇷 TR" },
-  { value: "zh", label: "🇨🇳 中文" },
-  { value: "math", label: "📐 Math" },
+  { value: "en", label: "English" },
+  { value: "tr", label: "Türkçe" },
+  { value: "zh", label: "中文" },
+  { value: "math", label: "Math" },
 ];
 
 type Mode = "front" | "reverse" | "audio" | "type";

@@ -202,7 +202,7 @@ function TriModel({ r }: { r: Solved }) {
   return (
     <group>
       <mesh geometry={g.geo}>
-        <meshStandardMaterial color="#8B5CF6" transparent opacity={0.85} roughness={0.5} />
+        <meshStandardMaterial color="#5B52FF" transparent opacity={0.85} roughness={0.5} />
       </mesh>
       <lineSegments geometry={g.edges}>
         <lineBasicMaterial color="#E9E3FF" />

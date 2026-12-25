@@ -1,4 +1,5 @@
 "use client";
+import { SubjectIcon } from "@/components/Icon3D";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check } from "lucide-react";
@@ -22,7 +23,7 @@ export default function ExamsPage() {
           return (
             <div key={s.id}>
               <SectionTitle>
-                {s.icon} {s.titleRu}
+                <span className="inline-flex items-center gap-2"><SubjectIcon icon={s.icon} size={22} />{s.titleRu}</span>
               </SectionTitle>
               <Card className="divide-y divide-[var(--line)]">
                 {main.map((a) => {

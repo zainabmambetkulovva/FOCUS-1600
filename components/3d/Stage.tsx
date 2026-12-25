@@ -24,11 +24,11 @@ export function Stage({ children, camera = [3.2, 2.4, 4.2], animated = false, mi
 
   if (setting === "off") return <Notice>{tr(lang, "3D выключен в настройках качества. Ниже — описание и расчёты.", "3D сапат жөндөөлөрүндө өчүрүлгөн. Төмөндө сүрөттөмө жана эсептөөлөр.")}</Notice>;
   if (ok === false) return <Notice tone="warn">{tr(lang, "Это устройство не поддерживает WebGL, поэтому 3D недоступен. Описание и расчёты ниже работают.", "Бул түзмөк WebGL колдобойт, ошондуктан 3D жеткиликсиз. Сүрөттөмө жана эсептөөлөр төмөндө иштейт.")}</Notice>;
-  if (ok === null) return <div className="rounded-[22px] bg-card hairline" style={{ height }} />;
+  if (ok === null) return <div className="rounded-[26px] bg-card hairline" style={{ height }} />;
 
   return (
     <QualityCtx.Provider value={ctx}>
-      <div className="rounded-[22px] overflow-hidden hairline bg-[#0B0D14] relative" style={{ height, touchAction: "none" }}>
+      <div className="rounded-[26px] overflow-hidden hairline bg-[#0B0D14] relative" style={{ height, touchAction: "none" }}>
         <Canvas
           frameloop={animated ? "always" : "demand"}
           dpr={level === "low" ? 1 : [1, 1.75]}

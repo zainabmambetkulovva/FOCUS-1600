@@ -174,7 +174,7 @@ function CalendarTab({ today }: { today: string }) {
               >
                 <span className="text-[13px] font-semibold tabular">{parseDateKey(d).day}</span>
                 <span className="text-[10px] font-black" style={{ color: tpl?.color }}>
-                  {off ? "☾" : tpl?.code.slice(0, 2)}
+                  {off ? "•" : tpl?.code.slice(0, 2)}
                 </span>
               </button>
             );
@@ -253,7 +253,7 @@ function ModesTab() {
             const t = await createTemplate();
             setEditing(t.id);
           }}
-          className="h-14 rounded-[22px] border-2 border-dashed border-[var(--line-strong)] text-muted font-semibold flex items-center justify-center gap-2"
+          className="h-14 rounded-[26px] border-2 border-dashed border-[var(--line-strong)] text-muted font-semibold flex items-center justify-center gap-2"
         >
           <Plus size={18} /> Новый режим
         </button>

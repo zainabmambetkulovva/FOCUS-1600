@@ -24,7 +24,7 @@ export function Slider({ label, value, min, max, step = 1, unit = "", onChange, 
           {unit && ` ${unit}`}
         </b>
       </div>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full h-8 accent-[#8B5CF6]" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full h-8 accent-[#5B52FF]" />
     </label>
   );
 }

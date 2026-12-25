@@ -1,9 +1,10 @@
 "use client";
+import { Lori, moodForScore } from "@/components/Lori";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Circle, XCircle } from "lucide-react";
-import { Button, Card, Pill, ProgressRing, SectionTitle, Segmented, cn } from "@/components/ui";
+import { Button, Card, Pill, SectionTitle, Segmented, cn } from "@/components/ui";
 import { BackHeader } from "@/components/edu/BackHeader";
 import { Rich } from "@/components/edu/Rich";
 import { Notice, fmtDuration, useCatalog, useLang } from "@/components/ort/common";
@@ -57,9 +58,10 @@ function ResultPage() {
       <BackHeader title={title} sub={t(lang, "result")} href="/ort" />
       <div className="px-4 mt-3 grid gap-3">
         <Card className="p-4 flex items-center gap-4">
-          <ProgressRing value={r.pct / 100} size={84} stroke={8}>
-            <div className="text-[22px] font-bold">{r.pct}%</div>
-          </ProgressRing>
+          <div className="flex flex-col items-center shrink-0">
+            <Lori mood={(a.total ?? 0) > 0 ? moodForScore(r.pct) : "happy"} size={70} bodyOnly />
+            <div className="text-[20px] font-extrabold mt-1">{r.pct}%</div>
+          </div>
           <div className="min-w-0">
             <div className="text-[17px] font-bold">{a.correct}/{a.total}</div>
             <div className="text-[13px] text-muted">{fmtDuration(r.timeSpentSec, lang)} · {t(lang, "noAnswer")}: {r.unanswered}</div>

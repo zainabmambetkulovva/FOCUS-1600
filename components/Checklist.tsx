@@ -78,7 +78,7 @@ export function Checklist({ date, template, dayType }: { date: string; template?
                 <motion.span
                   whileTap={{ scale: 0.8 }}
                   className={cn(
-                    "h-6 w-6 rounded-[8px] flex items-center justify-center shrink-0 border-2 transition-colors",
+                    "h-6 w-6 rounded-[12px] flex items-center justify-center shrink-0 border-2 transition-colors",
                     st === "done" ? "bg-accent border-accent text-white" : st === "missed" ? "border-danger/60 text-danger" : st === "excused" ? "border-faint text-faint" : "border-[var(--line-strong)]",
                   )}
                 >

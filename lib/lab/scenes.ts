@@ -13,7 +13,7 @@ export interface SceneMeta {
 }
 
 export const LAB_SUBJECTS: Record<LabSubject, { ru: string; ky: string; color: string }> = {
-  math: { ru: "Математика", ky: "Математика", color: "#8B5CF6" },
+  math: { ru: "Математика", ky: "Математика", color: "#5B52FF" },
   bio: { ru: "Биология", ky: "Биология", color: "#10B981" },
   geo: { ru: "География", ky: "География", color: "#22D3EE" },
   chem: { ru: "Химия", ky: "Химия", color: "#F59E0B" },

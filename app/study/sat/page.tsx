@@ -27,7 +27,7 @@ export default function SatPage() {
           <ChevronLeft size={18} />
         </Link>
         <h1 className="text-[28px] font-bold tracking-tight">SAT</h1>
-        <Pill color="#8B5CF6" className="ml-auto">
+        <Pill color="#5B52FF" className="ml-auto">
           <Target size={12} /> 1600
         </Pill>
       </header>
@@ -95,7 +95,7 @@ function Overview() {
   return (
     <>
       <Card className="mt-4 p-5 relative overflow-hidden">
-        <div className="absolute -left-16 -bottom-20 h-56 w-56 rounded-full bg-[#8B5CF6] blur-3xl opacity-20" />
+        <div className="absolute -left-16 -bottom-20 h-56 w-56 rounded-full bg-[#5B52FF] blur-3xl opacity-20" />
         <div className="relative flex items-center gap-5">
           <ProgressRing value={best ? best.total / 1600 : 0} size={128} stroke={11}>
             {best ? (
@@ -205,7 +205,7 @@ function ScoreBar({ label, value }: { label: string; value: number | null }) {
         <span className="font-bold tabular">{value ?? "—"}/800</span>
       </div>
       <div className="mt-1 h-2 rounded-full bg-[var(--ring-track)] overflow-hidden">
-        <div className="h-full rounded-full bg-gradient-to-r from-[#A78BFA] to-[#6366F1]" style={{ width: `${((value ?? 0) / 800) * 100}%` }} />
+        <div className="h-full rounded-full bg-gradient-to-r from-[#A78BFA] to-[#3F33D6]" style={{ width: `${((value ?? 0) / 800) * 100}%` }} />
       </div>
     </div>
   );
@@ -230,7 +230,7 @@ function ScoreChart({ results }: { results: SATResult[] }) {
           <XAxis dataKey="date" tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis domain={[400, 1600]} tick={{ fill: "var(--muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 12, color: "var(--text)" }} />
-          <Line type="monotone" dataKey="total" name="Итог" stroke="#8B5CF6" strokeWidth={3} dot={{ r: 4 }} />
+          <Line type="monotone" dataKey="total" name="Итог" stroke="#5B52FF" strokeWidth={3} dot={{ r: 4 }} />
           <Line type="monotone" dataKey="math" name="Math" stroke="#22D3EE" strokeWidth={2} dot={false} />
           <Line type="monotone" dataKey="rw" name="R&W" stroke="#F472B6" strokeWidth={2} dot={false} />
         </LineChart>

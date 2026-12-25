@@ -1,4 +1,5 @@
 "use client";
+import { SubjectIcon } from "@/components/Icon3D";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Card, Pill, SectionTitle } from "@/components/ui";
@@ -35,7 +36,7 @@ export default function TestsPage() {
                     return (
                       <Link key={x.id} href={`/ort/test?id=${x.id}`}>
                         <Card className="p-3.5 flex items-center gap-3">
-                          <div className="text-[22px] w-8 text-center">{sub?.icon ?? "🎯"}</div>
+                          <SubjectIcon icon={sub?.icon ?? "🎯"} size={36} />
                           <div className="flex-1 min-w-0">
                             <div className="text-[15px] font-semibold">{tr(lang, x)}</div>
                             <div className="text-[12px] text-muted">{x.count} {t(lang, "questions")}{x.minutes ? ` · ${x.minutes} ${t(lang, "min")}` : ""}{x.year ? ` · ${x.year}` : ""}</div>

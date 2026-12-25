@@ -7,7 +7,7 @@ import type { DailyTask, TaskCompletion } from "@/lib/types";
 import { cn } from "./ui";
 
 export function categoryColor(c: string) {
-  return CATEGORY_META[c as Category]?.color ?? "#8B5CF6";
+  return CATEGORY_META[c as Category]?.color ?? "#5B52FF";
 }
 
 /** Интерактивный вертикальный timeline дня. */

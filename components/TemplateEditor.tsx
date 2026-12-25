@@ -15,7 +15,7 @@ import type { ScheduleItem, ScheduleTemplate } from "@/lib/types";
 import { SelectField, TimeField } from "@/components/pickers";
 import { categoryOptions } from "@/components/categoryOptions";
 
-const COLORS = ["#8B5CF6", "#6366F1", "#22D3EE", "#10B981", "#F59E0B", "#F472B6", "#EF4444", "#64748B"];
+const COLORS = ["#5B52FF", "#3F33D6", "#22D3EE", "#10B981", "#F59E0B", "#F472B6", "#EF4444", "#64748B"];
 
 export function TemplateEditor({ templateId, onClose }: { templateId: string | null; onClose: () => void }) {
   const tpl = useLiveQuery(() => (templateId ? db().scheduleTemplate.get(templateId) : undefined), [templateId]);

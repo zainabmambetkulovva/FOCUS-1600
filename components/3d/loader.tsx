@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
-const Loading = () => <div className="h-[46dvh] rounded-[22px] bg-card hairline animate-pulse" />;
+const Loading = () => <div className="h-[46dvh] rounded-[26px] bg-card hairline animate-pulse" />;
 const lazy = (load: () => Promise<{ default: ComponentType }>) => dynamic(load, { ssr: false, loading: Loading });
 
 /** Каждая сцена — отдельный чанк: загружается только при открытии. */

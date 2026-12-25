@@ -26,6 +26,7 @@ model Device {
   createdAt  DateTime @default(now())
   lastSeenAt DateTime @default(now())
 
+  talkSessions       TalkSession[]
   templates          ScheduleTemplate[]
   scheduleItems      ScheduleItem[]
   dailyPlans         DailyPlan[]
@@ -1081,4 +1082,32 @@ model TopicMastery {
 
   @@unique([deviceId, topicId])
   @@index([deviceId, serverUpdatedAt])
+}
+
+
+/// Архив разговоров с ИИ-собеседником Лори. Принадлежит устройству (аккаунту), видит только владелец.
+model TalkSession {
+  id        String        @id
+  deviceId  String
+  device    Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  title     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @default(now())
+  messages  TalkMessage[]
+
+  @@index([deviceId, updatedAt])
+}
+
+model TalkMessage {
+  id        String      @id
+  sessionId String
+  session   TalkSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// "user" | "assistant"
+  role      String
+  content   String
+  /// "text" | "voice" — как ученик общался в этом сообщении.
+  mode      String      @default("text")
+  createdAt DateTime    @default(now())
+
+  @@index([sessionId, createdAt])
 }

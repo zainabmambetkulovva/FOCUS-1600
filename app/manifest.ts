@@ -3,15 +3,15 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "FOCUS 1600",
+    name: "BILORA",
     short_name: "FOCUS",
     description: "Дисциплина, SAT 1600 и путь к Senior C++",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#08090D",
-    theme_color: "#08090D",
+    background_color: "#EEF0FF",
+    theme_color: "#EEF0FF",
     lang: "ru",
     categories: ["education", "productivity"],
     icons: [

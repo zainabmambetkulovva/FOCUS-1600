@@ -7,11 +7,11 @@ import { CPP_LEVELS } from "./cpp-curriculum";
 export type Subject = "math" | "english" | "turkish" | "chinese" | "cpp" | "vocab" | "review" | "homework" | "other";
 export const SUBJECT_GROUPS: Subject[] = ["math", "english", "turkish", "chinese", "cpp", "vocab", "review", "homework", "other"];
 export const SUBJECT_GROUP_META: Record<Subject, { label: string; color: string }> = {
-  math: { label: "Математика", color: "#6366F1" },
+  math: { label: "Математика", color: "#3F33D6" },
   english: { label: "English", color: "#22D3EE" },
   turkish: { label: "Турецкий", color: "#F43F5E" },
   chinese: { label: "Китайский", color: "#F59E0B" },
-  cpp: { label: "C++", color: "#8B5CF6" },
+  cpp: { label: "C++", color: "#5B52FF" },
   vocab: { label: "Слова", color: "#C084FC" },
   review: { label: "Повторение", color: "#818CF8" },
   homework: { label: "Школа (ДЗ)", color: "#3B82F6" },

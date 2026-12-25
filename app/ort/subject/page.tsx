@@ -34,7 +34,7 @@ function SubjectPage() {
 
   return (
     <div className="pb-8">
-      <BackHeader title={tr(lang, subject)} sub={`${subject.icon} ${t(lang, "ort")}`} href="/ort" />
+      <BackHeader title={tr(lang, subject)} sub={t(lang, "ort")} href="/ort" />
       <div className="px-4 mt-3">
         {(lang === "ky" ? subject.descriptionKy : subject.descriptionRu) && <p className="text-[14px] text-muted px-1">{lang === "ky" ? subject.descriptionKy : subject.descriptionRu}</p>}
 

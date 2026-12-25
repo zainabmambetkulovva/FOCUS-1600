@@ -56,7 +56,7 @@ function TestPage() {
         {desc && <p className="text-[14px] text-muted px-1">{desc}</p>}
         {info && (
           <div className="flex gap-2 flex-wrap">
-            <Pill color="#8B5CF6">{info.count} {t(lang, "questions")}</Pill>
+            <Pill color="#5B52FF">{info.count} {t(lang, "questions")}</Pill>
             {info.minutes && <Pill color="#22D3EE">{info.minutes} {t(lang, "min")}</Pill>}
             {info.kind.startsWith("mock") && <Pill color={info.verified ? "#10B981" : "#F59E0B"}>{info.verified ? t(lang, "verified") : t(lang, "unverified")}</Pill>}
           </div>
