@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "FOCUS",
+    title: "BILORA",
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },

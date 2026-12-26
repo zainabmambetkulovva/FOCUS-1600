@@ -5,7 +5,7 @@
  * - API никогда не кешируется (данные — в IndexedDB).
  * - Web Push: показ уведомлений и открытие приложения по нажатию.
  */
-const VERSION = "focus1600-v2.4.0";
+const VERSION = "focus1600-v2.5.0";
 const SHELL_CACHE = `${VERSION}-shell`;
 const STATIC_CACHE = `${VERSION}-static`;
 
@@ -45,6 +45,7 @@ const SHELL_ROUTES = [
   "/offline",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
+  "/logo.webp",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
 ];

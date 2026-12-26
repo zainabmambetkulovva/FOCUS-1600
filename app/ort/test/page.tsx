@@ -242,13 +242,16 @@ function Runner({ payload, lang }: { payload: AttemptPayload; lang: UiLang }) {
         </button>
       </main>
 
-      <footer className="fixed bottom-0 inset-x-0 z-20 glass px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] flex gap-2">
+      <footer className="fixed bottom-0 inset-x-0 z-20 glass pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+        {/* та же ширина, что и у колонки с заданием */}
+        <div className="mx-auto w-full max-w-lg lg:max-w-4xl px-4 flex gap-2">
         <Button className="w-14" onClick={() => go(i - 1)} disabled={i === 0} ariaLabel={t(lang, "prev")}><ChevronLeft size={18} /></Button>
         {i < questions.length - 1 ? (
           <Button variant="primary" className="flex-1" onClick={() => go(i + 1)}>{t(lang, "next")} <ChevronRight size={18} /></Button>
         ) : (
           <Button variant="primary" className="flex-1" onClick={() => setConfirm(true)} disabled={submitting}>{t(lang, "finish")}</Button>
         )}
+        </div>
       </footer>
 
       <Sheet open={nav} onClose={() => setNav(false)} title={`${questions.length} ${t(lang, "questions")}`}>
