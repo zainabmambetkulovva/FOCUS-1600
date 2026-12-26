@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { CalendarClock, GraduationCap, Home, MessageCircle, UserRound } from "lucide-react";
 import { cn } from "./ui";
 import { Lori } from "./Lori";
+import { Logo } from "./Intro";
 
 export const TABS = [
   { href: "/", label: "Главная", icon: Home },
@@ -48,9 +49,8 @@ export function SideNav() {
   const pathname = usePathname() || "/";
   return (
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-[250px] z-40 flex-col gap-1.5 p-4 hero" aria-label="Основная навигация">
-      <div className="px-3 pt-3 pb-5">
-        <div className="text-[24px] font-extrabold tracking-wide">BILORA</div>
-        <div className="text-[12px] opacity-80">учись вместе с Лори</div>
+      <div className="mb-4 rounded-[30px] bg-white px-2 py-3">
+        <Logo className="w-full h-auto" />
       </div>
       {TABS.map((t) => {
         const active = isActive(pathname, t.href);

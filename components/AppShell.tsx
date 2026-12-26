@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { BottomNav, SideNav } from "./BottomNav";
-import { Lori } from "./Lori";
+import { Intro, Logo } from "./Intro";
 import { ToastProvider, useToast, cn } from "./ui";
 import { bootstrap } from "@/lib/client/bootstrap";
 import { useSettings } from "@/lib/client/hooks";
@@ -20,6 +20,7 @@ import { getAccount, refreshAccount } from "@/lib/client/auth";
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ToastProvider>
+      <Intro />
       <Shell>{children}</Shell>
     </ToastProvider>
   );
@@ -107,9 +108,10 @@ function StatusBarShade() {
 
 function Splash() {
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-4">
-      <Lori mood="wave" size={96} />
-      <div className="text-[15px] tracking-[0.3em] text-accent font-extrabold">BILORA</div>
+    <div className="min-h-dvh flex items-center justify-center p-8">
+      <div className="logo-plate w-full max-w-[360px]">
+        <Logo className="w-full h-auto" />
+      </div>
     </div>
   );
 }

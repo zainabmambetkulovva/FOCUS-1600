@@ -249,3 +249,6 @@ button:active > .card {
     animation: none;
   }
 }
+
+/* Логотип тёмно-синий: в тёмной теме даём ему светлую подложку. */
+[data-theme="dark"] .logo-plate { background: #fff; border-radius: 30px; padding: 12px; }
