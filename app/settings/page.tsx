@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
+  Archive,
+  Bot,
   AlarmClock,
   Bell,
   BellRing,
@@ -53,6 +55,7 @@ import { currentSubscription, disablePush, enablePush, getServerStatus, pushSupp
 import { dateKey, formatClock, formatDateShort } from "@/lib/time";
 import type { Settings } from "@/lib/types";
 import { BackHeader } from "@/components/edu/BackHeader";
+import { talkStatus } from "@/lib/client/talk";
 import { DateField, TimeField } from "@/components/pickers";
 
 export default function SettingsPage() {
@@ -63,6 +66,7 @@ export default function SettingsPage() {
       <BackHeader title="Настройки" sub="Профиль" href="/profile" />
       <div className="px-4">
         <ProfileSection />
+        <TalkSection />
         <DaySection />
         <SleepSection s={settings} />
         <NotificationsSection s={settings} />
@@ -74,6 +78,30 @@ export default function SettingsPage() {
         <p className="text-center text-[12px] text-faint mt-8 mb-4">BILORA · v1.0 · Часовой пояс Asia/Bishkek (UTC+6)</p>
       </div>
     </div>
+  );
+}
+
+function TalkSection() {
+  const [ai, setAi] = useState<boolean | null | "error">(null);
+  useEffect(() => {
+    talkStatus().then((s) => setAi(s.configured)).catch(() => setAi("error"));
+  }, []);
+  return (
+    <>
+      <SectionTitle>Разговор с Лори</SectionTitle>
+      <Group>
+        <Link href="/talk" className="block">
+          <Row
+            icon={<Bot size={17} />}
+            title={ai === true ? "ИИ подключён" : ai === false ? "ИИ не подключён" : ai === "error" ? "ИИ: статус неизвестен" : "ИИ: проверяю…"}
+            subtitle={ai === false ? "На сервере нет ключа GROQ_API_KEY. После добавления ключа в Vercel нужен Redeploy." : ai === "error" ? "Не удалось связаться с сервером" : "Открыть разговор"}
+          />
+        </Link>
+        <Link href="/talk/archive" className="block">
+          <Row icon={<Archive size={17} />} title="Архив разговоров" />
+        </Link>
+      </Group>
+    </>
   );
 }
 
