@@ -6,11 +6,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, Mic, Pencil, Plus, Send, Square } from "lucide-react";
+import { Archive, Mic, Pencil, Plus, Send, Square, Volume2 } from "lucide-react";
 import { Lori, type LoriMood } from "@/components/Lori";
 import { cn } from "@/components/ui";
 import { useLang } from "@/components/ort/common";
-import { detectLang, speak, stopSpeaking, talkSend, talkStatus, talkTranscribe } from "@/lib/client/talk";
+import { speak, stopSpeaking, talkSend, talkStatus, talkTranscribe, unlockSpeech } from "@/lib/client/talk";
 
 type Mode = "text" | "voice";
 interface Bubble { id: string; role: "user" | "assistant"; text: string }
@@ -31,6 +31,7 @@ export default function TalkPage() {
   const [error, setError] = useState<string | null>(null);
   const [fallbackText, setFallbackText] = useState<string | null>(null);
   const recRef = useRef<{ rec: MediaRecorder; chunks: Blob[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const lastReply = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,6 +50,8 @@ export default function TalkPage() {
 
   const choose = (m: Mode) => {
     setMode(m);
+    window.scrollTo(0, 0);
+    lastReply.current = null;
     setError(null);
     setFallbackText(null);
     stopSpeaking();
@@ -60,9 +63,19 @@ export default function TalkPage() {
     setSpeaking(false);
     setSessionId(undefined);
     setBubbles([]);
+    lastReply.current = null;
     setFallbackText(null);
     setError(null);
   };
+
+  /** Озвучить ответ. Если звук не пошёл — показываем текст и кнопку «Послушать». */
+  const say = useCallback(async (text: string) => {
+    lastReply.current = text;
+    setFallbackText(null);
+    const ok = await speak(text, () => setSpeaking(false));
+    if (ok) setSpeaking(true);
+    else if (lastReply.current === text) setFallbackText(text);
+  }, []);
 
   const ask = useCallback(
     async (text: string, via: Mode) => {
@@ -76,9 +89,7 @@ export default function TalkPage() {
         if (via === "text") {
           setBubbles((b) => [...b, { id: `a${Date.now()}`, role: "assistant", text: r.reply }]);
         } else {
-          const ok = speak(r.reply, () => setSpeaking(false));
-          if (ok) setSpeaking(true);
-          else setFallbackText(r.reply); // нет голоса для этого языка — честно показываем текст
+          await say(r.reply);
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : "Не удалось получить ответ");
@@ -86,7 +97,7 @@ export default function TalkPage() {
         setBusy(false);
       }
     },
-    [sessionId],
+    [sessionId, say],
   );
 
   const send = async () => {
@@ -99,12 +110,14 @@ export default function TalkPage() {
   const stopRec = () => {
     const r = recRef.current;
     if (!r) return;
+    unlockSpeech();
     clearTimeout(r.timer);
     if (r.rec.state !== "inactive") r.rec.stop();
   };
   const startRec = async () => {
     if (busy || recording) return;
     stopSpeaking();
+    unlockSpeech();
     setSpeaking(false);
     setError(null);
     setFallbackText(null);
@@ -145,7 +158,7 @@ export default function TalkPage() {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      <header className="hero safe-top px-4 pb-5 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
+      <header className="hero safe-top sticky top-0 z-30 px-4 pb-5 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
         <div className="pt-4 flex items-center justify-between gap-2">
           <h1 className="text-[26px] font-extrabold tracking-tight">{ky ? "Сүйлөшүү" : "Разговор"}</h1>
           <div className="inline-flex bg-white/20 rounded-full p-1 gap-1" role="group" aria-label="Режим ответа">
@@ -174,7 +187,7 @@ export default function TalkPage() {
             {bubbles.map((b) => <Bubble key={b.id} role={b.role} text={b.text} />)}
             {busy && <div className="self-start text-[13px] text-muted px-2">{status}</div>}
             {error && <div role="alert" className="text-[13px] text-danger px-2">{error}</div>}
-            <div ref={endRef} />
+            <div ref={endRef} className="scroll-mb-40" />
           </div>
           <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="sticky bottom-[84px] lg:bottom-0 px-4 pb-3 pt-2 flex gap-2 bg-[var(--bg)]">
             <input value={draft} onChange={(e) => setDraft(e.target.value)} className="field !rounded-full flex-1" placeholder={ky ? "Суроо жазыңыз…" : "Напишите вопрос…"} maxLength={2000} disabled={notReady} aria-label="Сообщение" />
@@ -192,9 +205,14 @@ export default function TalkPage() {
           <p className="text-[13px] text-muted max-w-[300px] leading-relaxed">{hint}</p>
           {fallbackText && (
             <div className="max-w-[340px] rounded-[26px] bg-card hairline card p-4 text-[14px] text-left leading-relaxed">
-              <div className="text-[12px] text-muted mb-1">{detectLang(fallbackText) === "ky" ? "Кыргызча үн бул түзмөктө жок, ошондуктан жооп жазуу жүзүндө:" : "На этом устройстве нет голоса для этого языка, поэтому ответ текстом:"}</div>
+              <div className="text-[12px] text-muted mb-1">{ky ? "Үн чыккан жок. «Угуу» баскычын басыңыз же окуңуз:" : "Звук не включился. Нажмите «Послушать» или прочитайте:"}</div>
               {fallbackText}
             </div>
+          )}
+          {lastReply.current && !recording && !busy && !speaking && (
+            <button type="button" onClick={() => void say(lastReply.current!)} className="h-11 px-5 rounded-full bg-accent-soft text-accent text-[14px] font-bold inline-flex items-center gap-2">
+              <Volume2 size={18} /> {fallbackText ? (ky ? "Угуу" : "Послушать") : ky ? "Кайра угуу" : "Повторить ответ"}
+            </button>
           )}
           {error && <div role="alert" className="text-[13px] text-danger max-w-[320px]">{error}</div>}
           <button

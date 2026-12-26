@@ -142,7 +142,7 @@ export function planNotifications(
         out.push({
           key: `pre:${base}`,
           at: reminderAt,
-          title: "BILORA",
+          title: "BILIORA",
           body: `Через ${lead} минут начинается ${task.title}`,
           url: urlFor(task.category),
           silent: !settings.soundEnabled,
@@ -152,7 +152,7 @@ export function planNotifications(
         out.push({
           key: `start:${base}`,
           at: start,
-          title: "BILORA",
+          title: "BILIORA",
           body: startMessage(task),
           url: urlFor(task.category),
           silent: !settings.soundEnabled,
@@ -218,7 +218,7 @@ export function learningDigestNotifications(now: number, d: LearningDigest, sett
     out.push({
       key: `digest:${d.date}`,
       at: d.at,
-      title: "BILORA · повторение",
+      title: "BILIORA · повторение",
       body: `Сегодня к повторению: ${parts.join(" и ")}.`,
       url: d.errorsDue > 0 && settings.subjectNotify?.errors !== false ? "/study/errors" : "/study/vocab",
       silent: !settings.soundEnabled,

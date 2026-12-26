@@ -1,5 +1,5 @@
 import { Lori } from "@/components/Lori";
-export const metadata = { title: "Нет подключения — BILORA" };
+export const metadata = { title: "Нет подключения — BILIORA" };
 
 /** Статическая офлайн-страница: отдаётся Service Worker, если нужной страницы нет в кеше. */
 export default function OfflinePage() {

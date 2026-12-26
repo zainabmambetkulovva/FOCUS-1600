@@ -65,7 +65,7 @@ export function CppTopicView({ slug }: { slug: string }) {
 
   return (
     <div className="pb-6">
-      <header className="safe-top px-4 pt-2 flex items-center gap-2">
+      <header className="safe-top px-4 pt-2 pb-2 sticky top-0 z-20 glass flex items-center gap-2">
         <Link href="/study/cpp" className="h-9 w-9 rounded-full bg-card hairline flex items-center justify-center shrink-0" aria-label="Назад">
           <ChevronLeft size={18} />
         </Link>

@@ -110,7 +110,7 @@ export default function TodayPage() {
   return (
     <div className="px-4">
       {/* Шапка */}
-      <header className="hero safe-top -mx-4 px-5 pb-7 pt-3 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)] relative">
+      <header className="hero safe-top sticky top-0 z-30 -mx-4 px-5 pb-7 pt-3 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
         <div className="flex items-center justify-between gap-3">
           <div className="text-[13px] font-semibold text-white/85 truncate" suppressHydrationWarning>
             {WEEKDAYS_RU[parts.weekday]}, {formatDateLong(today)} · {formatClock(now, false)}
@@ -130,7 +130,7 @@ export default function TodayPage() {
             <h1 className="text-[30px] leading-tight font-extrabold tracking-tight">{profile?.firstName ? `Привет, ${profile.firstName}!` : "Привет!"}</h1>
             <div className="text-[14px] text-white/85 mt-1">Я Лори. Давай учиться вместе</div>
           </div>
-          <div className="-mb-12 shrink-0"><Lori mood={prog.total > 0 && prog.done === prog.total ? "cheer" : prog.done > 0 ? "proud" : "wave"} size={92} /></div>
+          <div className="-mb-3 shrink-0"><Lori mood={prog.total > 0 && prog.done === prog.total ? "cheer" : prog.done > 0 ? "proud" : "happy"} size={74} bodyOnly /></div>
         </div>
       </header>
 

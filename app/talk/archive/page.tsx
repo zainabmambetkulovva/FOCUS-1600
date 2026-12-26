@@ -24,7 +24,7 @@ export default function ArchivePage() {
 
   return (
     <div className="pb-10">
-      <header className="hero safe-top px-4 pb-5 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
+      <header className="hero safe-top sticky top-0 z-30 px-4 pb-5 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
         <div className="pt-4 flex items-center gap-3">
           <Link href="/talk" aria-label="Назад" className="h-11 w-11 rounded-[16px] bg-white/20 flex items-center justify-center"><ChevronLeft size={22} /></Link>
           <h1 className="text-[26px] font-extrabold tracking-tight flex-1">{open ? open.title : "Архив разговоров"}</h1>
