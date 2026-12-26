@@ -42,7 +42,7 @@ export default function StudyHub() {
 
   return (
     <div>
-      <PageHeader title="Обучение" subtitle="BILORA · программа" />
+      <PageHeader title="Обучение" subtitle="BILIORA · программа" />
       <div className="px-4 grid grid-cols-1 gap-3 mt-3">
         <Link href="/lab">
           <Card className="p-4 flex items-center gap-4 relative overflow-hidden">

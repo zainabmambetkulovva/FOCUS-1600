@@ -75,7 +75,7 @@ export default function SettingsPage() {
         <SyncSection />
         <DataSection />
         <InstallSection />
-        <p className="text-center text-[12px] text-faint mt-8 mb-4">BILORA · v1.0 · Часовой пояс Asia/Bishkek (UTC+6)</p>
+        <p className="text-center text-[12px] text-faint mt-8 mb-4">BILIORA · v1.0 · Часовой пояс Asia/Bishkek (UTC+6)</p>
       </div>
     </div>
   );
@@ -142,7 +142,7 @@ function ProfileSection() {
         <Row icon={<LogOut size={17} />} title="Выйти из аккаунта" danger onClick={() => setOutOpen(true)} />
       </Group>
 
-      <div id="subjects" className="scroll-mt-20">
+      <div id="subjects" className="scroll-mt-32">
         <SectionTitle>Мои предметы</SectionTitle>
         <Group>
           {STUDY_SUBJECT_IDS.map((id) => (

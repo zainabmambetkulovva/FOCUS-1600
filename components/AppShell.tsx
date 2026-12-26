@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { BottomNav, SideNav } from "./BottomNav";
-import { Intro, Logo } from "./Intro";
+import { Intro } from "./Intro";
+import { Logo } from "./Logo";
 import { ToastProvider, useToast, cn } from "./ui";
 import { bootstrap } from "@/lib/client/bootstrap";
 import { useSettings } from "@/lib/client/hooks";
@@ -103,7 +104,7 @@ function Ready({ children, pathname }: { children: ReactNode; pathname: string |
 
 /** Подложка под строкой состояния iPhone: при прокрутке контент не наезжает на время и значки. */
 function StatusBarShade() {
-  return <div aria-hidden className="fixed top-0 inset-x-0 z-50 pointer-events-none bg-[var(--bg)]" style={{ height: "env(safe-area-inset-top)" }} />;
+  return <div aria-hidden className="fixed top-0 inset-x-0 z-[25] pointer-events-none bg-[var(--bg)]" style={{ height: "env(safe-area-inset-top)" }} />;
 }
 
 function Splash() {

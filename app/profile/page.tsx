@@ -13,7 +13,7 @@ export default function ProfilePage() {
 
   return (
     <div className="pb-6">
-      <header className="hero safe-top px-5 pb-6 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
+      <header className="hero safe-top sticky top-0 z-30 px-5 pb-6 rounded-b-[36px] shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
         <div className="pt-5 flex items-center justify-between gap-3">
           <h1 className="text-[28px] font-extrabold tracking-tight">Профиль</h1>
           <Lori mood="happy" size={72} bodyOnly float={false} />

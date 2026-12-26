@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "BILORA",
-    short_name: "BILORA",
+    name: "BILIORA",
+    short_name: "BILIORA",
     description: "Подготовка к ОРТ, SAT и языкам вместе с Лори",
     start_url: "/",
     scope: "/",

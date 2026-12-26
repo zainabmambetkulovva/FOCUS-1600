@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     const settings = await prisma.settings.findUnique({ where: { deviceId } });
     const key = `test:${Date.now()}`;
     const payload = {
-      title: "BILORA",
+      title: "BILIORA",
       body: "Тестовое уведомление: всё работает ✨",
       url: "/settings",
       tag: key,

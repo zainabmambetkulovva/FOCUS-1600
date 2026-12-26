@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { CalendarClock, GraduationCap, Home, MessageCircle, UserRound } from "lucide-react";
 import { cn } from "./ui";
 import { Lori } from "./Lori";
-import { Logo } from "./Intro";
+import { Logo } from "./Logo";
 
 export const TABS = [
   { href: "/", label: "Главная", icon: Home },

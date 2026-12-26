@@ -138,7 +138,7 @@ function Brand({ compact }: { compact?: boolean }) {
     <div className="flex items-center gap-2.5">
       <Lori mood="happy" size={40} bodyOnly float={false} />
       <div className="min-w-0">
-        <div className={cn("text-[16px] font-extrabold leading-tight tracking-wide", compact ? "text-fg" : "text-white")}>BILORA</div>
+        <div className={cn("text-[16px] font-extrabold leading-tight tracking-wide", compact ? "text-fg" : "text-white")}>BILIORA</div>
         <div className={cn("text-[11px] leading-tight", compact ? "text-muted" : "text-white/80")}>Админ-панель</div>
       </div>
     </div>

@@ -1,12 +1,11 @@
 "use client";
+import { cn } from "@/lib/cn";
 import { Lori, type LoriMood } from "./Lori";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
-export function cn(...c: (string | false | null | undefined)[]) {
-  return c.filter(Boolean).join(" ");
-}
+export { cn };
 
 export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
   return (
@@ -282,7 +281,7 @@ export function Group({ children, className }: { children: ReactNode; className?
 
 export function PageHeader({ title, subtitle, right, mood = "happy" }: { title: string; subtitle?: ReactNode; right?: ReactNode; mood?: LoriMood | null }) {
   return (
-    <header className="hero safe-top px-5 pb-6 rounded-b-[36px] flex items-center justify-between gap-3 shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
+    <header className="hero safe-top sticky top-0 z-30 px-5 pb-6 rounded-b-[36px] flex items-center justify-between gap-3 shadow-[0_14px_34px_-18px_rgba(40,30,200,0.7)]">
       <div className="min-w-0 pt-4">
         {subtitle && <div className="text-[13px] font-semibold text-white/80 uppercase tracking-[0.08em]">{subtitle}</div>}
         <h1 className="text-[30px] leading-tight font-extrabold tracking-tight">{title}</h1>
